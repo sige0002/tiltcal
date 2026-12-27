@@ -1,0 +1,79 @@
+camera,method,grid_rms_px
+IPhoneOldBack,TiltCal,8.205738580754154
+IPhoneOldBack,GeoCalib pinhole independent_median,34.45569000314981
+IPhoneOldBack,GeoCalib pinhole shared,103.99528188960569
+IPhoneOldBack,GeoCalib simple_radial independent_median,28.26695852761832
+IPhoneOldBack,GeoCalib simple_radial shared,184.81118665087567
+IPhoneOldBack,PoseLib-hf case1 triplet_median,59.7362849028727
+IPhoneOldFront,TiltCal,3.650926038966041
+IPhoneOldFront,GeoCalib pinhole independent_median,259.86940780120455
+IPhoneOldFront,GeoCalib pinhole shared,178.11770578032286
+IPhoneOldFront,GeoCalib simple_radial independent_median,251.8618491725231
+IPhoneOldFront,GeoCalib simple_radial shared,167.23130990683023
+IPhoneOldFront,PoseLib-hf case1 triplet_median,119.24083635601342
+IPhoneZBHBack,TiltCal,9.61858399952705
+IPhoneZBHBack,GeoCalib pinhole independent_median,40.90588441767336
+IPhoneZBHBack,GeoCalib pinhole shared,79.72811793152238
+IPhoneZBHBack,GeoCalib simple_radial independent_median,58.91073225768108
+IPhoneZBHBack,GeoCalib simple_radial shared,45.13050033914694
+IPhoneZBHBack,PoseLib-hf case1 triplet_median,31.583485632193803
+IPhoneZBHfront,TiltCal,3.197550510845071
+IPhoneZBHfront,GeoCalib pinhole independent_median,301.8808159198146
+IPhoneZBHfront,GeoCalib pinhole shared,310.9244440434686
+IPhoneZBHfront,GeoCalib simple_radial independent_median,285.59699643717966
+IPhoneZBHfront,GeoCalib simple_radial shared,203.98998231757278
+IPhoneZBHfront,PoseLib-hf case1 triplet_median,146.32838034301338
+LenovoTabletBack,TiltCal,0.7983926549702988
+LenovoTabletBack,GeoCalib pinhole independent_median,293.7106203609312
+LenovoTabletBack,GeoCalib pinhole shared,280.1165653886857
+LenovoTabletBack,GeoCalib simple_radial independent_median,264.25996016625345
+LenovoTabletBack,GeoCalib simple_radial shared,291.5237732380175
+LenovoTabletBack,PoseLib-hf case1 triplet_median,12.660762882827344
+LenovoTabletFront,TiltCal,9.944094850631437
+LenovoTabletFront,GeoCalib pinhole independent_median,77.60392567481881
+LenovoTabletFront,GeoCalib pinhole shared,76.58924259873798
+LenovoTabletFront,GeoCalib simple_radial independent_median,77.77301227781193
+LenovoTabletFront,GeoCalib simple_radial shared,91.46453527670975
+LenovoTabletFront,PoseLib-hf case1 triplet_median,195.97030673575958
+MotoBack,TiltCal,5.060591761319483
+MotoBack,GeoCalib pinhole independent_median,28.377669187177847
+MotoBack,GeoCalib pinhole shared,91.61394389446859
+MotoBack,GeoCalib simple_radial independent_median,50.48782158308026
+MotoBack,GeoCalib simple_radial shared,107.47238852593341
+MotoBack,PoseLib-hf case1 triplet_median,18.802647709654757
+MotoFront,TiltCal,15.02547419410953
+MotoFront,GeoCalib pinhole independent_median,79.96758608948963
+MotoFront,GeoCalib pinhole shared,58.19641664390098
+MotoFront,GeoCalib simple_radial independent_median,63.6541487929214
+MotoFront,GeoCalib simple_radial shared,28.162421597383606
+MotoFront,PoseLib-hf case1 triplet_median,619.15277885971
+Olympus,TiltCal,4.3071180461946925
+Olympus,GeoCalib pinhole independent_median,95.0512702882958
+Olympus,GeoCalib pinhole shared,130.57704149181066
+Olympus,GeoCalib simple_radial independent_median,85.80128837883461
+Olympus,GeoCalib simple_radial shared,138.8505256243745
+Olympus,PoseLib-hf case1 triplet_median,8.74184949987347
+SamsungBack,TiltCal,5.622907040631237
+SamsungBack,GeoCalib pinhole independent_median,221.00942194254424
+SamsungBack,GeoCalib pinhole shared,177.9350048248064
+SamsungBack,GeoCalib simple_radial independent_median,228.10918525380123
+SamsungBack,GeoCalib simple_radial shared,188.0947988961771
+SamsungBack,PoseLib-hf case1 triplet_median,27.841556078468404
+SamsungFront,TiltCal,3.9653432740855172
+SamsungFront,GeoCalib pinhole independent_median,40.36895376995436
+SamsungFront,GeoCalib pinhole shared,57.78565199454187
+SamsungFront,GeoCalib simple_radial independent_median,16.729447506397907
+SamsungFront,GeoCalib simple_radial shared,11.308598819739297
+SamsungFront,PoseLib-hf case1 triplet_median,13.419805139237434
+SamsungGlossyBack,TiltCal,12.675097825443808
+SamsungGlossyBack,GeoCalib pinhole independent_median,310.2303237717807
+SamsungGlossyBack,GeoCalib pinhole shared,283.7916401231694
+SamsungGlossyBack,GeoCalib simple_radial independent_median,246.62342981428284
+SamsungGlossyBack,GeoCalib simple_radial shared,251.58420747208584
+SamsungGlossyBack,PoseLib-hf case1 triplet_median,500.2224449107463
+SonyTelescopic,TiltCal,30.20202509759827
+SonyTelescopic,GeoCalib pinhole independent_median,1081.2709443831377
+SonyTelescopic,GeoCalib pinhole shared,971.5642442155882
+SonyTelescopic,GeoCalib simple_radial independent_median,1088.5706803460425
+SonyTelescopic,GeoCalib simple_radial shared,970.9336722100167
+SonyTelescopic,PoseLib-hf case1 triplet_median,9.837167298630842

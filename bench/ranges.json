@@ -1,0 +1,92 @@
+{
+  "DellWide": {
+    "count": 22,
+    "sha256": "2e98be0f6ed28718a7094c995276a4ab4d53555154a38394bc665ccdf1968f04",
+    "start": 1318083108,
+    "stop": 1321812811
+  },
+  "IPhoneOldBack": {
+    "count": 22,
+    "sha256": "a607dd2e99842542d6f96a3cd74c03e614f62a0953e43b332cff6e7533907869",
+    "start": 1443815627,
+    "stop": 1488806767
+  },
+  "IPhoneOldFront": {
+    "count": 18,
+    "sha256": "9011867e69a443dbdeae3e497e79f4a3eeb89799e9251959af4ad5524ee5541a",
+    "start": 1696830764,
+    "stop": 1737530287
+  },
+  "IPhoneZBHBack": {
+    "count": 21,
+    "sha256": "9214d0f6160d73fc06a5023f1b89419c356e6c82db22c7f32e850ea6f60b6d98",
+    "start": 2020506625,
+    "stop": 2062113142
+  },
+  "IPhoneZBHfront": {
+    "count": 22,
+    "sha256": "a7bf157dd7150bb43ef268e517243a714251c99d34c1c8e4b005248b193f8d01",
+    "start": 2444505172,
+    "stop": 2472780383
+  },
+  "LenovoTabletBack": {
+    "count": 21,
+    "sha256": "63a15f222de9bb3604f508654a61fca8e3f4be821df8d65640adbf60e1d5820c",
+    "start": 2711689272,
+    "stop": 2763121591
+  },
+  "LenovoTabletFront": {
+    "count": 21,
+    "sha256": "4d383dc378ececf26f5b47811b7e19f53d45a2ffdab728981abdcd6fdb3c1e3b",
+    "start": 2869324425,
+    "stop": 2888613800
+  },
+  "MotoBack": {
+    "count": 22,
+    "sha256": "9da71c36fd13e508634915d7a520eeb5373472119ab9aa5a5722e00aadd5dc57",
+    "start": 3083855804,
+    "stop": 3174902922
+  },
+  "MotoFront": {
+    "count": 19,
+    "sha256": "a7e1523a5150cdc2ba29fa214f0543e87064062f007615cc80eb5026ed0a6815",
+    "start": 3469566783,
+    "stop": 3498194748
+  },
+  "Olympus": {
+    "count": 24,
+    "sha256": "9aef5fbd6e31750931c9cbdad943cea58e1579e5dd6a47ce0228673d6c977a15",
+    "start": 3608510685,
+    "stop": 3665920888
+  },
+  "SamsungBack": {
+    "count": 28,
+    "sha256": "2b5545d9a20d28636b02a933bc9e8e2ebf5eee84445734d41b771355493b41f8",
+    "start": 3861139141,
+    "stop": 3926930354
+  },
+  "SamsungFront": {
+    "count": 19,
+    "sha256": "e3e2e07b8f8a35750c9083f594dc74dbdf4e298732e09c874b44c8a98321cfac",
+    "start": 4060648412,
+    "stop": 4078581631
+  },
+  "SamsungGlossyBack": {
+    "count": 19,
+    "sha256": "531e8ea8ad31fc68ce62d8715cfd105cc3246ccd8b52ef61da0e65750e140bf7",
+    "start": 4180344749,
+    "stop": 4201760729
+  },
+  "SamsungGlossyFront": {
+    "count": 26,
+    "sha256": "29a5ced94a0574e8f0a029772359672fbda4394b1f29b3b01d0a9f0a068cb450",
+    "start": 4266046771,
+    "stop": 4268907941
+  },
+  "SonyTelescopic": {
+    "count": 20,
+    "sha256": "07eb5956fff01d04495f3799a78da33b92c42e6f586a544f83b51c0d8b1246e7",
+    "start": 4547743389,
+    "stop": 4656470488
+  }
+}

@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>TiltCal / Lens calibration</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --accent: #ffda79;
+        --ink: #102422;
+        --faint: #536965;
+        --stroke: #d5dfd9;
+        --dark: #112a2c;
+        margin: 0;
+        background: #f2f5f1;
+        color: var(--ink);
+        font:
+          15px/1.52 system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      main {
+        width: min(1184px, 94%);
+        margin: auto;
+        padding: 0 12px;
+      }
+      header,
+      nav,
+      .row,
+      .line,
+      footer,
+      .options {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        min-height: 85px;
+        border-bottom: 1px solid var(--stroke);
+        padding: 14px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 24px;
+        font-weight: 750;
+        letter-spacing: -1.1px;
+      }
+      nav {
+        gap: 8px;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      button,
+      select,
+      nav a,
+      .upload {
+        color: inherit;
+        border: 1px solid var(--stroke);
+        padding: 9px 14px;
+        border-radius: 8px;
+        font: 600 13px/1.4 system-ui;
+        background: white;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover,
+      nav a:hover,
+      .upload:hover {
+        border-color: #648884;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #0687d8;
+        outline-offset: 3px;
+      }
+      button.dark {
+        color: white;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      .lead {
+        margin: 30px 0 22px;
+      }
+      .lead h1 {
+        font-size: clamp(31px, 4.2vw, 55px);
+        font-weight: 620;
+        line-height: 1.12;
+        letter-spacing: -0.055em;
+        margin: 3px 0 8px;
+      }
+      h2,
+      h3 {
+        line-height: 1.2;
+        margin: 0;
+        font-weight: 640;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      h3 {
+        font-size: 18px;
+      }
+      p {
+        margin: 6px 0;
+        color: var(--faint);
+      }
+      .fine,
+      small {
+        color: var(--faint);
+        font-size: 13px;
+      }
+      .num,
+      pre,
+      table td,
+      .tag,
+      .kicker,
+      .note {
+        font-family: ui-monospace, "Cascadia Mono", monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .kicker,
+      .tag {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 700;
+      }
+      .tag {
+        background: #d8ece1;
+        color: #135243;
+        border: 1px solid #c6e0d3;
+        border-radius: 5px;
+        padding: 7px 11px;
+      }
+      .tag.warn,
+      #error {
+        background: #ffe4c3;
+        color: #733208;
+        border-color: #f0cea4;
+      }
+      #issues > div,
+      #error {
+        border-radius: 9px;
+        padding: 11px 16px;
+        margin-bottom: 10px;
+        background: #ffecd5;
+        color: #663509;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.64fr) minmax(0, 1fr);
+        gap: 18px;
+        margin-bottom: 18px;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--stroke);
+        border-radius: 16px;
+        padding: 24px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .hero {
+        background: var(--dark);
+        color: white;
+        border: none;
+        padding: 22px 24px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .hero p,
+      .hero .fine,
+      .hero .kicker {
+        color: #bed0ce;
+      }
+      .hero .num {
+        color: var(--accent);
+      }
+      .hero select,
+      .hero button {
+        border-color: #506967;
+        background: #203c3d;
+        color: #f7fffc;
+        padding: 7px 10px;
+        max-width: 100%;
+      }
+      .options {
+        justify-content: flex-start;
+        gap: 5px;
+      }
+      .hero button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--ink);
+        border-color: transparent;
+      }
+      .hero output {
+        font-size: 13px;
+        display: block;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+      }
+      .frame {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        flex: 1;
+      }
+      label {
+        font-weight: 500;
+      }
+      input[type="range"] {
+        accent-color: var(--accent);
+        flex: 1;
+        min-width: 65px;
+      }
+      .big {
+        font-size: clamp(34px, 4.1vw, 52px);
+        letter-spacing: -0.055em;
+        line-height: 1.2;
+        font-weight: 610;
+        margin-top: 6px;
+      }
+      .unit {
+        font-size: 18px;
+        color: var(--faint);
+        letter-spacing: 0;
+      }
+      .line {
+        padding: 13px 0;
+        border-top: 1px solid #e1e7e4;
+      }
+      .line .num {
+        font-size: 15px;
+      }
+      .stats {
+        margin: 22px 0 10px;
+      }
+      .sub {
+        background: #edf4ef;
+        padding: 14px 15px;
+        border-radius: 9px;
+        overflow-wrap: anywhere;
+        margin-top: 15px;
+      }
+      .sub p {
+        font-size: 13px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: right;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 9px 8px;
+        border-bottom: 1px solid #e4eae7;
+      }
+      th {
+        font-weight: 560;
+        color: var(--faint);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      .scroll {
+        overflow: auto;
+        margin-top: 12px;
+      }
+      tbody tr.on {
+        background: #e0f0e8;
+      }
+      footer {
+        padding: 18px 0 34px;
+        color: var(--faint);
+        font-size: 13px;
+      }
+      #example:empty {
+        display: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .switch {
+        font-size: 13px;
+        border: 1px solid var(--stroke);
+        background: #fff;
+        border-radius: 10px;
+        padding: 8px 13px 9px;
+        max-width: 100%;
+      }
+      .switch select {
+        padding: 5px 2px;
+        border: none;
+        display: block;
+        max-width: 100%;
+      }
+      @media (max-width: 810px) {
+        .grid {
+          grid-template-columns: 100%;
+        }
+        .lead {
+          margin-top: 20px;
+        }
+        main {
+          padding: 0;
+        }
+        .panel {
+          padding: 18px;
+        }
+        .hero {
+          padding: 16px;
+        }
+        header {
+          min-height: 72px;
+        }
+        .switch {
+          width: 100%;
+        }
+        .big {
+          font-size: 39px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        .brand {
+          font-size: 22px;
+        }
+        nav a,
+        nav button {
+          padding: 7px 10px;
+        }
+      }
+      @media (max-width: 490px) {
+        nav {
+          gap: 5px;
+          width: 100%;
+        }
+        nav > * {
+          flex-grow: 1;
+          text-align: center;
+        }
+        .hero {
+          gap: 10px;
+        }
+        .line {
+          padding: 10px 0;
+        }
+        .hero .fine {
+          font-size: 12px;
+        }
+        .frame canvas {
+          min-height: 165px;
+        }
+        .hero button {
+          padding: 6px 9px;
+        }
+        .grid {
+          gap: 12px;
+          margin-bottom: 12px;
+        }
+        .panel {
+          border-radius: 12px;
+        }
+        footer {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#112a2c" />
+            <g fill="none" stroke="#ffda79" stroke-width="2.2">
+              <path d="M8 14 28 7l5 20-20 6z" />
+              <circle cx="20" cy="20" r="6" />
+            </g>
+          </svg>
+          TiltCal
+        </div>
+        <nav>
+          <input id="file" type="file" accept="application/json,.json" hidden />
+          <button class="dark" id="open">Open JSON</button>
+          <button id="download">Save JSON</button>
+          <a href="https://github.com/sige0002/tiltcal" rel="noreferrer">GitHub ↗</a>
+        </nav>
+      </header>
+      <div class="row lead">
+        <div>
+          <h1>Lens calibration</h1>
+          <p id="intro"></p>
+        </div>
+        <div class="switch" id="switch" hidden>
+          <label for="choose" class="kicker">Inspect a recording</label>
+          <select id="choose"></select>
+        </div>
+      </div>
+      <details style="margin-bottom: 18px">
+        <summary style="cursor: pointer; color: #315953; font-size: 14px; font-weight: 600">
+          Run on your own photos or video
+        </summary>
+        <div class="sub">
+          <p>
+            Keep a flat, detailed surface in view and change the angle in two directions. Use a fixed lens,
+            zoom and focus.
+          </p>
+          <pre style="overflow: auto">
+python -m pip install git+https://github.com/sige0002/tiltcal.git
+tiltcal book.mp4 --out lens</pre
+          >
+          <p>
+            Open the generated
+            <code>report.html</code>
+            offline or load
+            <code>result.json</code>
+            above. See the
+            <a href="https://github.com/sige0002/tiltcal#readme">input guide</a>
+            for ROS bags and other options.
+          </p>
+        </div>
+      </details>
+      <div id="error" role="alert" hidden></div>
+      <div id="issues" role="status"></div>
+
+      <div class="grid">
+        <section class="panel hero">
+          <div class="row">
+            <h2 id="heading">Sensor coverage</h2>
+            <span class="num" id="size"></span>
+          </div>
+          <div class="options">
+            <button id="tracks" aria-pressed="true">Matches</button>
+            <button id="warp" aria-pressed="false">Lens grid</button>
+            <input id="image" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            <button id="preview" aria-pressed="false">Open photo</button>
+          </div>
+          <div class="frame">
+            <canvas
+              id="plot"
+              aria-label="Locations of measured features or predicted radial distortion"
+            ></canvas>
+          </div>
+          <div id="views" class="row">
+            <label for="view" class="fine">Show</label>
+            <select id="view"></select>
+            <output class="num" id="count"></output>
+          </div>
+          <div id="blend" class="row" hidden>
+            <label for="slider">Raw</label>
+            <input type="range" min="0" max="100" value="45" id="slider" aria-label="Raw image width" />
+            <span>Rectified</span>
+          </div>
+          <p id="detail" class="fine"></p>
+        </section>
+        <section class="panel">
+          <div class="row">
+            <h2>Intrinsics</h2>
+            <span class="tag" id="status"></span>
+          </div>
+          <div style="margin-top: 20px" class="kicker">Horizontal focal length</div>
+          <div class="big">
+            <span id="fx"></span>
+            <span class="unit">px</span>
+          </div>
+          <p id="model" class="fine"></p>
+          <div id="stats" class="stats"></div>
+          <div class="sub">
+            <strong id="headline"></strong>
+            <p id="hint"></p>
+          </div>
+        </section>
+      </div>
+      <div class="grid">
+        <section class="panel">
+          <div class="row">
+            <h2>View geometry</h2>
+            <span class="fine">Relative to the reference</span>
+          </div>
+          <p class="fine">
+            Click a view to inspect its matched features. Transfer error is the distance between predicted and
+            measured pixels.
+          </p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Frame</th>
+                  <th>Rays</th>
+                  <th>Turn</th>
+                  <th>Median</th>
+                  <th>90th %</th>
+                </tr>
+              </thead>
+              <tbody id="table"></tbody>
+            </table>
+          </div>
+          <p id="skipped" class="fine"></p>
+        </section>
+        <section class="panel">
+          <h2>Stability across views</h2>
+          <p>Each refit omits a different third of the views while keeping the same anchor.</p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fit</th>
+                  <th>fx / px</th>
+                  <th>fy / px</th>
+                  <th>Δfx</th>
+                </tr>
+              </thead>
+              <tbody id="splits"></tbody>
+            </table>
+          </div>
+          <div class="sub">
+            <strong>Using this calibration</strong>
+            <p>
+              The report uses original sensor pixels. A crop or resize supplied to the CLI only changes the
+              YAML. Check the result on a new object before relying on it.
+            </p>
+          </div>
+          <p class="fine" id="truth"></p>
+          <p class="fine">
+            A stable fit can still be biased by autofocus, rolling shutter, curved pages or a cropped sensor.
+            The split check gives no confidence interval.
+          </p>
+        </section>
+      </div>
+      <footer>
+        <span>Local viewer · no uploads or analytics</span>
+        <a href="https://github.com/sige0002/tiltcal/tree/main/bench" rel="noreferrer">
+          Methods &amp; measurements ↗
+        </a>
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      __REPORT_DATA__
+    </script>
+    <script type="application/json" id="samples">
+      __SAMPLE_LIST__
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        txt = (id, v) => ($(id).textContent = v);
+      const fmt = (x, n = 2) => Number(x).toFixed(n),
+        sign = (x, n = 3) => (x > 0 ? "+" : "") + fmt(x, n);
+      let d = JSON.parse($("data").textContent),
+        original = d;
+      const examples = JSON.parse($("samples").textContent);
+      function row(target, values) {
+        const tr = document.createElement("tr");
+        values.forEach((v) => {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.append(td);
+        });
+        $(target).append(tr);
+        return tr;
+      }
+      function stats(items) {
+        $("stats").replaceChildren();
+        for (const [key, value] of items) {
+          const line = document.createElement("div");
+          line.className = "line";
+          const label = document.createElement("span"),
+            num = document.createElement("span");
+          num.className = "num";
+          label.textContent = key;
+          num.textContent = value;
+          line.append(label, num);
+          $("stats").append(line);
+        }
+      }
+      function setup(id, w, h) {
+        const c = $(id),
+          px = Math.min(2, window.devicePixelRatio || 1);
+        c.width = w * px;
+        c.height = h * px;
+        c.style.aspectRatio = w + "/" + h;
+        const ctx = c.getContext("2d");
+        ctx.scale(px, px);
+        return ctx;
+      }
+      function drawLine(ctx, x1, y1, x2, y2, color, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+      function drawDot(ctx, x, y, r, c) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = c;
+        ctx.fill();
+      }
+      function display(data) {
+        if (data.schema !== "tiltcal.v1" || !Array.isArray(data.flags))
+          throw Error("Expected a TiltCal result.json file.");
+        d = data;
+        $("issues").replaceChildren();
+        $("error").hidden = true;
+        for (const issue of d.flags) {
+          const el = document.createElement("div");
+          el.textContent = "Review · " + issue;
+          $("issues").append(el);
+        }
+        $("status").classList.toggle("warn", d.flags.length > 0);
+        txt("status", d.flags.length ? "Review / " + d.flags.length : "No flags");
+        render();
+      }
+      function problem(e) {
+        $("error").hidden = false;
+        txt("error", String(e.message || e));
+      }
+      $("open").onclick = () => $("file").click();
+      $("file").onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const old = d;
+        try {
+          if (file.size > 32000000) throw Error("Choose a result smaller than 32 MB.");
+          display(JSON.parse(await file.text()));
+          $("choose").value = "-1";
+        } catch (err) {
+          display(old);
+          problem(err);
+        } finally {
+          e.target.value = "";
+        }
+      };
+      $("download").onclick = () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "tiltcal-result.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      if (examples.length) {
+        $("switch").hidden = false;
+        $("choose").add(new Option("Opened file", "-1"));
+        $("choose").options[0].disabled = true;
+        examples.forEach((e, i) => $("choose").add(new Option(e.label, String(i))));
+        $("choose").value = "0";
+        $("choose").onchange = () => {
+          const i = +$("choose").value;
+          if (i >= 0) display(examples[i].data || original);
+        };
+      }
+
+      let mode = "tracks",
+        photo = null,
+        serial = 0;
+      function render() {
+        serial++;
+        photo = null;
+        const [fx, fy, cx, cy, k1, k2] = d.params;
+        if (!(d.width > 0 && d.height > 0 && fx > 0 && fy > 0 && Array.isArray(d.views)))
+          throw Error("Invalid camera data.");
+        txt(
+          "intro",
+          d.simulation_truth
+            ? "Synthetic target · independently rendered camera"
+            : d.views.length + 1 + " views · reference " + d.reference,
+        );
+        txt("size", d.width + " × " + d.height);
+        txt("fx", fmt(fx));
+        txt(
+          "model",
+          (d.centered ? "Fixed center" : "Free center") +
+            " · " +
+            (d.square_pixels ? "Square pixels" : "Free aspect") +
+            " · " +
+            (d.pinhole ? "Pinhole" : "Brown radial"),
+        );
+        stats([
+          ["Vertical focal length", fmt(fy) + " px"],
+          ["Center x, y", fmt(cx, 1) + "  /  " + fmt(cy, 1)],
+          ["Radial k₁, k₂", sign(k1, 4) + "  /  " + sign(k2, 4)],
+          ["Median transfer", fmt(d.median_px) + " px"],
+          ["90th percentile", fmt(d.p90_px) + " px"],
+          ["Image coverage", fmt(d.coverage * 100, 1) + "%"],
+        ]);
+        const change = Math.max(0, ...d.sensitivity.map((p) => 100 * Math.abs(p[0] / fx - 1)));
+        txt(
+          "headline",
+          d.sensitivity.length ? "Up to " + fmt(change) + "% change in fx" : "No split estimate",
+        );
+        txt(
+          "hint",
+          d.flags.length
+            ? "Check the warnings above. Retake with the plane filling the corners at several angles."
+            : "Largest change across split refits. Also check the edge behavior in the lens grid.",
+        );
+        txt(
+          "truth",
+          d.simulation_truth ? "Known fx, fy, cx, cy, k₁, k₂ · " + d.simulation_truth.join(", ") : "",
+        );
+        txt(
+          "skipped",
+          d.skipped.length ? "Unmatched · " + d.skipped.join(", ") : "All sampled frames matched.",
+        );
+        $("splits").replaceChildren();
+        [d.params, ...d.sensitivity].forEach((p, i) =>
+          row("splits", [
+            i ? "Split " + i : "Full",
+            fmt(p[0]),
+            fmt(p[1]),
+            i ? sign(100 * (p[0] / fx - 1), 2) + "%" : "—",
+          ]),
+        );
+        $("view").replaceChildren(new Option("All views", "-2"), new Option("Reference", "-1"));
+        $("table").replaceChildren();
+        d.views.forEach((v, i) => {
+          $("view").add(new Option(String(i + 1) + " · " + String(v.id).slice(-56), i));
+          const r = row("table", [
+            "",
+            v.count,
+            fmt(v.turn_deg, 1) + "°",
+            fmt(v.median_px) + " px",
+            fmt(v.p90_px) + " px",
+          ]);
+          const b = document.createElement("button");
+          b.textContent = v.id;
+          b.onclick = () => {
+            $("view").value = String(i);
+            show("tracks");
+            $("heading").scrollIntoView({ block: "start" });
+          };
+          r.firstChild.append(b);
+        });
+        show("tracks");
+      }
+      function show(m) {
+        mode = m;
+        for (const id of ["tracks", "warp", "preview"])
+          $(id).setAttribute("aria-pressed", String(id === mode));
+        $("views").hidden = m !== "tracks";
+        $("blend").hidden = m !== "preview";
+        const w = d.width,
+          h = d.height;
+        const W = Math.min(860, Math.max(160, Math.round((590 * w) / h))),
+          H = Math.min(800, Math.round((W * h) / w));
+        const ctx = setup("plot", W, H);
+        $("plot").style.maxHeight = "400px";
+        $("plot").style.width = "auto";
+        $("plot").style.height = "auto";
+        $("plot").style.objectFit = "contain";
+        ctx.fillStyle = "#0b2022";
+        ctx.fillRect(0, 0, W, H);
+        if (m === "preview" && photo) {
+          const edge = Math.round((W * Number($("slider").value)) / 100);
+          ctx.drawImage(photo.raw, 0, 0, W, H);
+          ctx.save();
+          ctx.rect(edge, 0, W - edge, H);
+          ctx.clip();
+          ctx.drawImage(photo.rect, 0, 0, W, H);
+          ctx.restore();
+          drawLine(ctx, edge, 0, edge, H, "#ffde74", 3);
+          txt("heading", "Rectification");
+          txt("detail", "Use straight edges as a visual check. Black pixels fall outside the source image.");
+          return;
+        }
+        for (let i = 0; i <= 12; i++) drawLine(ctx, (W * i) / 12, 0, (W * i) / 12, H, "#264144");
+        for (let i = 0; i <= 9; i++) drawLine(ctx, 0, (H * i) / 9, W, (H * i) / 9, "#264144");
+        const [, , cx, cy] = d.params;
+        const x0 = ((cx + 0.5) * W) / w,
+          y0 = ((cy + 0.5) * H) / h;
+        if (m === "tracks") {
+          txt("heading", "Sensor coverage");
+          const i = Number($("view").value);
+          const groups =
+            i === -2
+              ? [d.reference_points, ...d.views.map((v) => v.pixels)]
+              : [i === -1 ? d.reference_points : d.views[i].pixels];
+          let total = 0;
+          for (const [j, points] of groups.entries()) {
+            ctx.globalAlpha = i === -2 ? 0.63 : 0.9;
+            for (const [x, y] of points) {
+              total++;
+              drawDot(
+                ctx,
+                ((x + 0.5) * W) / w,
+                ((y + 0.5) * H) / h,
+                i === -2 ? 2.6 : 4,
+                i === -2 && j === 0 ? "#54bfba" : "#ffda79",
+              );
+            }
+          }
+          ctx.globalAlpha = 1;
+          Array.from($("table").children).forEach((r, k) => r.classList.toggle("on", i === k));
+          txt("count", total.toLocaleString("en-US") + " samples");
+          txt(
+            "detail",
+            i === -2
+              ? "Gold points show matched pixels. Teal points mark their locations in the reference. Empty corners have little direct support."
+              : "The cross marks the principal point. Try to cover all four corners over the full recording.",
+          );
+        } else {
+          txt("heading", "Radial displacement");
+          ctx.strokeStyle = "#ffda79";
+          ctx.lineWidth = 2;
+          for (let axis = 0; axis < 2; axis++)
+            for (let i = 0; i <= (axis ? 9 : 12); i++) {
+              ctx.beginPath();
+              for (let j = 0; j <= 120; j++) {
+                const [x, y] = distort(
+                  (axis ? j / 120 : i / 12) * w - 0.5,
+                  (axis ? i / 9 : j / 120) * h - 0.5,
+                );
+                ctx.lineTo(((x + 0.5) * W) / w, ((y + 0.5) * H) / h);
+              }
+              ctx.stroke();
+            }
+          txt(
+            "detail",
+            "Gold shows the fitted warp of a regular pinhole grid onto the raw sensor. The mesh is a model prediction.",
+          );
+        }
+        drawLine(ctx, x0 - 15, y0, x0 + 15, y0, "#ffffff", 2);
+        drawLine(ctx, x0, y0 - 15, x0, y0 + 15, "#ffffff", 2);
+      }
+      function distort(u, v) {
+        const [fx, fy, cx, cy, k1, k2] = d.params;
+        const r2 = ((u - cx) / fx) ** 2 + ((v - cy) / fy) ** 2;
+        const gain = 1 + r2 * (k1 + r2 * k2);
+        return [cx + gain * (u - cx), cy + gain * (v - cy)];
+      }
+      $("tracks").onclick = () => show("tracks");
+      $("warp").onclick = () => show("warp");
+      $("view").onchange = () => show("tracks");
+      $("preview").onclick = () => $("image").click();
+      $("slider").oninput = () => show("preview");
+      $("image").onchange = async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const ticket = ++serial;
+        e.target.value = "";
+        try {
+          const image = await createImageBitmap(f, { imageOrientation: "none" });
+          if (ticket !== serial) {
+            image.close();
+            return;
+          }
+          if (image.width !== d.width || image.height !== d.height)
+            throw Error("Choose a stored frame at " + d.width + " × " + d.height + " pixels.");
+          const scale = Math.min(1, 1200 / Math.max(d.width, d.height));
+          const raw = document.createElement("canvas"),
+            rect = document.createElement("canvas");
+          const w = (rect.width = raw.width = Math.round(scale * d.width)),
+            h = (rect.height = raw.height = Math.round(scale * d.height));
+          const a = raw.getContext("2d"),
+            b = rect.getContext("2d");
+          a.drawImage(image, 0, 0, w, h);
+          image.close();
+          const input = a.getImageData(0, 0, w, h).data,
+            out = b.createImageData(w, h);
+          for (let j = 0; j < h; j++)
+            for (let i = 0; i < w; i++) {
+              const [x, y] = distort(((i + 0.5) * d.width) / w - 0.5, ((j + 0.5) * d.height) / h - 0.5);
+              const u = Math.floor(((x + 0.5) * w) / d.width),
+                v = Math.floor(((y + 0.5) * h) / d.height);
+              const k = 4 * (j * w + i);
+              out.data[k + 3] = 255;
+              if (u >= 0 && u < w && v >= 0 && v < h)
+                for (let c = 0; c < 3; c++) out.data[k + c] = input[4 * (v * w + u) + c];
+            }
+          b.putImageData(out, 0, 0);
+          photo = { raw, rect };
+          $("error").hidden = true;
+          show("preview");
+        } catch (err) {
+          problem(err);
+        }
+      };
+      display(d);
+    </script>
+  </body>
+</html>

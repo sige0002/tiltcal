@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tiltcal"
+version = "0.1.0"
+description = "Estimate camera intrinsics from a textured plane of unknown size"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.26", "scipy>=1.12", "opencv-python-headless>=4.10,<5", "PyYAML>=6"]
+keywords = ["calibration", "camera", "intrinsics", "robotics"]
+
+[project.urls]
+Repository = "https://github.com/sige0002/tiltcal"
+Demo = "https://sige0002.github.io/tiltcal/"
+
+[project.optional-dependencies]
+bag = ["rosbags>=0.11,<0.12"]
+test = ["pytest>=8", "ruff==0.17.8"]
+
+[project.scripts]
+tiltcal = "tiltcal.cli:main"
+
+[tool.setuptools.package-data]
+tiltcal = ["report.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
