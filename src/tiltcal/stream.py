@@ -1,9 +1,11 @@
 """One color-to-gray path for stills and videos, with a scene stability probe."""
 
+import platform
 from pathlib import Path
 
 import cv2 as cv
 import numpy as np
+import scipy
 
 from .diagnostics import _distances, rays
 from .frames import _EXT, _indices
@@ -103,4 +105,12 @@ def analyze(
         _probe(result, alternate)
         if result["flags"]:
             result["status"] = "review"
+    result["runtime"] = {
+        "python": platform.python_version(),
+        "platform": platform.system(),
+        "architecture": platform.machine(),
+        "opencv": cv.__version__,
+        "numpy": np.__version__,
+        "scipy": scipy.__version__,
+    }
     return result

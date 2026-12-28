@@ -10,7 +10,7 @@ TiltCal runs locally on CPU. It exports an OpenCV camera model, ROS camera_info 
 
 ## Start in two commands
 
-Use Python 3.10 or newer in a fresh environment. Each output directory should be new or empty.
+Use Python 3.10 or newer in a fresh environment. The package pins the [tested OpenCV release](bench/work/README.md#why-video-and-png-scores-differed) because feature matching can vary across builds. Each output directory should be new or empty.
 
 ```bash
 python -m pip install git+https://github.com/sige0002/tiltcal.git

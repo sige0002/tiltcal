@@ -65,6 +65,7 @@ def test_demo_with_motion_and_stationary_foreground(tmp_path):
     assert main(["work", "demo", "--frames", "16", "--strict", "--out", str(out)]) == 2
     data = json.loads((out / "session.json").read_text())
     a, b = [e["result"] for e in data["cameras"]]
+    assert a["runtime"]["opencv"] == cv.__version__
     assert a["status"] == "candidate"
     np.testing.assert_allclose(a["params"][:4], TRUTH[:4], atol=6)
     assert a["projection"]["reference"]["max_mm"] < 6

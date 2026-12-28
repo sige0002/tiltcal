@@ -46,6 +46,10 @@ We [checked every frame](decode.csv) used from all 39 original DROID streams. Th
 
 The public API now uses one color conversion for still folders and video. The [release replay](release.py) checks equality of the recovered parameters on all 39 views. It also repeats otherwise unflagged file-based scene estimates with the lowest gray bit removed and warns on instability. Its perturbation results are diagnostic. Some errors remain invisible, and the TUM numbers got worse. `budget10` in the CSV summarizes a 10 mm filter over recorded grids without ground truth. A separate CLI run may additionally flag the perturbation's own budget checks.
 
+### Version sensitivity
+
+A fresh install with OpenCV 4.14.0.94 returned **470.40 px** on REAL wrist MP4, exactly one of the initial focal seeds. The recorded 4.13.0.92 run returned **401.75 px**. Both runs flagged the estimate and declined both external streams. Reinstalling 4.13.0.92 in that same clean environment reproduced all three decisions and parameter arrays exactly. The package now pins this tested OpenCV wheel. Python, OpenCV, NumPy, SciPy and architecture information is included in new work results. The pin reduces one source of variation. Other environments can still differ.
+
 ## A more controlled use case
 
 [HomoTT Book](../DATA.md) provides multiple views of one object with known camera parameters. We used twelve grayscale frames for each of its 15 camera IDs and simulated a left crop of `width // 5`, with no resizing. These cameras had been evaluated previously. This is a paired stress test, with two prior development IDs included. The published full-image principal points are exactly centered. Results on one book and one artificial crop do not establish general camera calibration accuracy.

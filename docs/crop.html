@@ -191,6 +191,7 @@ function select(i){
  if(evidence.participating_frames)parts.push(evidence.participating_frames+' used');
  if(evidence.compared_pairs)parts.push(evidence.stationary_pairs+' / '+evidence.compared_pairs+' pairs stationary');
  if(entry.note)parts.push(entry.note);
+ if(r.runtime)parts.push('OpenCV '+r.runtime.opencv);
  txt('meta',parts.filter(Boolean).join('   ·   '));
  txt('benchmark',entry.benchmark||'');
  show('numbers',fit);show('rank',fit);show('sensor',fit);show('alerts',r.flags.length);

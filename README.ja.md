@@ -6,7 +6,7 @@
 
 ## 試す
 
-Python 3.10以上の仮想環境で、空の出力先を指定します。
+Python 3.10以上の仮想環境で、空の出力先を指定します。OpenCVの版によって特徴点が変わったため、[比較実験](bench/work/README.md)と同じ `opencv-python-headless==4.13.0.92` を指定しています。使用したライブラリの版は `tiltcal work` の結果JSONにも残ります。
 
 ```bash
 python -m pip install git+https://github.com/sige0002/tiltcal.git
