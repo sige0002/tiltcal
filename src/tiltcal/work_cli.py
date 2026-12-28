@@ -29,7 +29,7 @@ def _sources(args):
 
         if args.compare or args.start or args.duration or args.geometry == "plane":
             raise ValueError(
-                "Use demo with scene or auto, without a time range or external reference"
+                "Use demo with bundle, scene or auto, without a time range or external reference"
             )
         return {
             "Orbit · simulated": sequence(args.frames),
@@ -47,9 +47,9 @@ def main(argv=None):
     p.add_argument("--out", type=Path, default=Path("result"), help="empty output folder")
     p.add_argument(
         "--geometry",
-        choices=("scene", "plane", "auto"),
+        choices=("bundle", "scene", "plane", "auto"),
         default="scene",
-        help="scene for moving cameras, plane for one tilted surface, auto to try both",
+        help="bundle for multiview calibration, scene for pairwise geometry (default), plane for a tilted surface, auto for scene or plane",
     )
     p.add_argument("--frames", type=int, default=32, help="uniformly sample 8–80 frames per input")
     p.add_argument(

@@ -79,7 +79,8 @@ def analyze(
 
     Sources may be folders, videos, bag paths with a topic, or iterables
     of (label, grayscale uint8 array). File-backed scene candidates get a
-    second pass with the least significant gray bit removed. A reference
+    second pass with the least significant gray bit removed. Bundle uses
+    independent focal starts with a shared reconstruction per start. A reference
     only enters after fitting.
     """
     file_input = isinstance(source, (str, Path))
@@ -90,6 +91,15 @@ def analyze(
         return inputs(source, frames, start, duration, topic)
 
     def fit(images, reference=None):
+        if geometry == "bundle":
+            from .bundle import analyze as estimate
+
+            return estimate(
+                inputs(images, frames, 0, None, None),
+                depth_mm=depth_mm,
+                budget_mm=budget_mm,
+                reference=reference,
+            )
         return _fit(
             images,
             frames=frames,
