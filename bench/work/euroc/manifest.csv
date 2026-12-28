@@ -1,0 +1,7 @@
+sequence,split,scene,camera,frames
+MH_01_easy,test,machine_hall,cam0,32
+MH_01_easy,test,machine_hall,cam1,32
+V1_01_easy,test,vicon_room_1,cam0,32
+V1_01_easy,test,vicon_room_1,cam1,32
+V2_01_easy,test,vicon_room_2,cam0,32
+V2_01_easy,test,vicon_room_2,cam1,32

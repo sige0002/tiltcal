@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 422" role="img" aria-labelledby="title desc">
+<title id="title">Streams with focal error under 5%</title>
+<desc id="desc">TiltCal bundle leads the DROID wrist cohort. COLMAP pinhole gets every TUM stream and COLMAP RADIAL with final bundle adjustment gets every EuRoC stream.</desc>
+<rect width="980" height="422" rx="15" fill="#f5f9f8"/>
+<g font-family="system-ui, sans-serif" fill="#132e3c">
+<text x="28" y="41" font-size="26" font-weight="700">Streams with focal error under 5%</text>
+<text x="28" y="69" font-size="16" font-weight="500">32 frames per stream   /   Warnings count as estimates. Refusals count as misses.</text>
+<text x="261" y="113" font-size="18" font-weight="700">DROID wrist</text>
+<text x="493" y="113" font-size="18" font-weight="700">TUM RGB-D</text>
+<text x="725" y="113" font-size="18" font-weight="700">EuRoC MAV</text>
+<text x="28" y="151" font-size="17" font-weight="700">TiltCal bundle</text>
+<rect x="261" y="137" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="261" y="137" width="132.00" height="15" rx="4" fill="#02776c"/>
+<text x="414" y="151" font-size="17" font-weight="650">12/13</text>
+<rect x="493" y="137" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="493" y="137" width="119.17" height="15" rx="4" fill="#02776c"/>
+<text x="646" y="151" font-size="17" font-weight="650">5/6</text>
+<rect x="725" y="137" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="725" y="137" width="71.50" height="15" rx="4" fill="#02776c"/>
+<text x="878" y="151" font-size="17" font-weight="650">3/6</text>
+<text x="28" y="192" font-size="17" font-weight="500">TiltCal scene</text>
+<rect x="261" y="178" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="261" y="178" width="55.00" height="15" rx="4" fill="#829697"/>
+<text x="414" y="192" font-size="17" font-weight="650">5/13</text>
+<rect x="493" y="178" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="493" y="178" width="95.33" height="15" rx="4" fill="#829697"/>
+<text x="646" y="192" font-size="17" font-weight="650">4/6</text>
+<rect x="725" y="178" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="725" y="178" width="0.00" height="15" rx="4" fill="#829697"/>
+<text x="878" y="192" font-size="17" font-weight="650">0/6</text>
+<text x="28" y="233" font-size="17" font-weight="500">COLMAP pinhole</text>
+<rect x="261" y="219" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="261" y="219" width="88.00" height="15" rx="4" fill="#38689a"/>
+<text x="414" y="233" font-size="17" font-weight="650">8/13</text>
+<rect x="493" y="219" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="493" y="219" width="143.00" height="15" rx="4" fill="#38689a"/>
+<text x="646" y="233" font-size="17" font-weight="650">6/6</text>
+<rect x="725" y="219" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="725" y="219" width="0.00" height="15" rx="4" fill="#38689a"/>
+<text x="878" y="233" font-size="17" font-weight="650">0/6</text>
+<text x="28" y="274" font-size="17" font-weight="500">COLMAP radial</text>
+<rect x="261" y="260" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="261" y="260" width="66.00" height="15" rx="4" fill="#38689a"/>
+<text x="414" y="274" font-size="17" font-weight="650">6/13</text>
+<rect x="493" y="260" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="493" y="260" width="71.50" height="15" rx="4" fill="#38689a"/>
+<text x="646" y="274" font-size="17" font-weight="650">3/6</text>
+<rect x="725" y="260" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="725" y="260" width="47.67" height="15" rx="4" fill="#38689a"/>
+<text x="878" y="274" font-size="17" font-weight="650">2/6</text>
+<text x="28" y="315" font-size="17" font-weight="500">COLMAP RADIAL + BA</text>
+<rect x="261" y="301" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="261" y="301" width="77.00" height="15" rx="4" fill="#38689a"/>
+<text x="414" y="315" font-size="17" font-weight="650">7/13</text>
+<rect x="493" y="301" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="493" y="301" width="119.17" height="15" rx="4" fill="#38689a"/>
+<text x="646" y="315" font-size="17" font-weight="650">5/6</text>
+<rect x="725" y="301" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="725" y="301" width="143.00" height="15" rx="4" fill="#38689a"/>
+<text x="878" y="315" font-size="17" font-weight="650">6/6</text>
+<text x="28" y="356" font-size="17" font-weight="500">Family focal prior</text>
+<rect x="261" y="342" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="261" y="342" width="110.00" height="15" rx="4" fill="#b16923"/>
+<text x="414" y="356" font-size="17" font-weight="650">10/13</text>
+<rect x="493" y="342" width="143.00" height="15" rx="4" fill="#dfe8e7"/>
+<rect x="493" y="342" width="143.00" height="15" rx="4" fill="#b16923"/>
+<text x="646" y="356" font-size="17" font-weight="650">6/6</text>
+<text x="725" y="356" font-size="16" font-weight="500">No prior used</text>
+<text x="28" y="399" font-size="15" font-weight="500">DROID and TUM reuse camera families. EuRoC covers two cameras on three flights.</text>
+</g></svg>

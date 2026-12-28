@@ -51,6 +51,11 @@ def main(argv=None):
         default="scene",
         help="bundle for multiview calibration, scene for pairwise geometry (default), plane for a tilted surface, auto for scene or plane",
     )
+    p.add_argument(
+        "--check-gray",
+        action="store_true",
+        help="rerun bundle with the lowest gray bit cleared and flag instability",
+    )
     p.add_argument("--frames", type=int, default=32, help="uniformly sample 8–80 frames per input")
     p.add_argument(
         "--image-topic", action="append", help="repeat to read multiple topics from one ROS bag"
@@ -80,6 +85,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     cv.setNumThreads(2)
     try:
+        if args.check_gray and args.geometry != "bundle":
+            raise ValueError("--check-gray requires --geometry bundle")
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise ValueError("Choose an empty --out folder")
         sources, topics = _sources(args)
@@ -88,6 +95,7 @@ def main(argv=None):
             topics=topics,
             repeat=args.repeat is not None,
             frames=args.frames,
+            check_gray=args.check_gray,
             geometry=args.geometry,
             depth_mm=args.depth_mm,
             budget_mm=args.budget_mm,
@@ -103,9 +111,12 @@ def main(argv=None):
             r = session["cameras"][0]["result"]
             if r["params"]:
                 r["simulation_truth"] = TRUTH
+                gray = r["projection"].get("quantization")
                 r["projection"], flags = check_projection(
                     r, depth_mm=args.depth_mm, budget_mm=args.budget_mm, reference=truth
                 )
+                if gray is not None:
+                    r["projection"]["quantization"] = gray
                 r["flags"] = list(dict.fromkeys(r["flags"] + flags))
                 if r["flags"]:
                     r["status"] = "review"

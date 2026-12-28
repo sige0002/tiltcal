@@ -1,0 +1,32 @@
+{
+  "MH_01_easy": {
+    "url": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/7b2419c1-62b5-4714-b7f8-485e5fe3e5fe/content",
+    "outer_length": 12683729426,
+    "member": "machine_hall/MH_01_easy/MH_01_easy.zip",
+    "start": 8572438037,
+    "compressed_size": 1571131855,
+    "size": 1571292346,
+    "crc32": "a1c54dd7",
+    "sha256": "5f4ecbc563e7bf04950efab76fc3b14e126d4c91a1dd1134c33124fe18a4bfc6"
+  },
+  "V1_01_easy": {
+    "url": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/02ecda9a-298f-498b-970c-b7c44334d880/content",
+    "outer_length": 6042263426,
+    "member": "vicon_room1/V1_01_easy/V1_01_easy.zip",
+    "start": 1540401978,
+    "compressed_size": 1149535352,
+    "size": 1149702102,
+    "crc32": "1abe6a0d",
+    "sha256": "a920fe5b5e69a6ad19b32f1cfaf90ac2f59d45dfd1ca18cc9722e07684ba45fa"
+  },
+  "V2_01_easy": {
+    "url": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/ea12bc01-3677-4b4c-853d-87c7870b8c44/content",
+    "outer_length": 6013384949,
+    "member": "vicon_room2/V2_01_easy/V2_01_easy.zip",
+    "start": 2088951558,
+    "compressed_size": 882940281,
+    "size": 883081407,
+    "crc32": "53d8d375",
+    "sha256": "06875e7591a883c7bfadc4604c41dce4837a475fe272e0337650141bc9530262"
+  }
+}

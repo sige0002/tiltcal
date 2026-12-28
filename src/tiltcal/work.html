@@ -66,6 +66,24 @@ li{overflow-wrap:anywhere}
 .params b{font:600 15px var(--mono)}
 #fitnote{margin-top:12px}
 .wide{margin-top:18px}
+#profile{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,1fr);gap:26px}
+#profile>*{min-width:0}
+#trace{display:flex;gap:clamp(1px,.22vw,3px);height:73px;align-items:end;margin:13px 0 8px}
+#trace>span{background:#8cc9ba;flex:1;border-radius:2px 2px 0 0;min-height:4px}
+#trace>span.used{background:#00766f}
+#trace>span.missing{background:#dbad83}
+#trace>span[aria-current=true]{outline:2px solid #142d37;outline-offset:1px}
+#frame{padding:1px;width:100%;accent-color:var(--teal);cursor:pointer}
+#frameLabel{overflow-wrap:anywhere;min-height:26px}
+#initial tr:first-child{background:inherit;color:inherit;font-weight:400}
+#initial tr.best{color:var(--teal);background:#edf8f3;font-weight:bold}
+#rivals td:first-child,#trials td:first-child{font-family:system-ui,sans-serif}
+#rivals tr:first-child,#trials tr:first-child{color:inherit;background:inherit;font-weight:normal}
+#rivals tr:first-child td:first-child{font-weight:700}
+#sweep summary{cursor:pointer;font-weight:650;color:var(--teal);margin:12px 0 4px}
+#rivals td.win{color:#005549;background:#d9f4e9;font-weight:bold}
+#compare a{color:var(--teal)}
+@media(max-width:830px){#profile{grid-template-columns:1fr}}
 .scroll{overflow:auto;margin:12px 0}
 table{width:100%;border-collapse:collapse;text-align:right;font:13px var(--mono);white-space:nowrap}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line)}
@@ -116,11 +134,36 @@ footer{padding:0 0 29px}
 <section class="card next"><h2>Next capture</h2><ul id="guidance"></ul></section>
 <section class="card" id="sensor"><h2>Image coverage</h2><div id="coverage"></div><p class="muted">Number of views with at least two matched points in each region. Pale cells need more observations.</p></section>
 </div></div>
+<section class="card wide" id="compare" hidden>
+<div class="line"><h2>Same 32 frames</h2><div class="spacer"></div><span class="label">Scored after fitting</span></div>
+<p class="muted">Absolute focal error and maximum XY disagreement at Z = 500 mm. Lower is better. These reference scores stay fixed as you change the depth above.</p>
+<div class="scroll"><table><thead><tr><th>Estimator</th><th>Result</th><th>Focal px</th><th>Focal error</th><th>Max XY</th></tr></thead>
+<tbody id="rivals"></tbody></table></div>
+<p class="muted" id="compareNote"></p>
+<details id="sweep" hidden><summary>Additional COLMAP focal starts</summary>
+<p class="muted">Post-hoc check with SIMPLE_PINHOLE. Each run uses the same starting ratio on all recordings. The last row selects by support without using the reference.</p>
+<div class="scroll"><table><thead><tr><th>Initialization</th><th>Result</th><th>Focal px</th><th>Focal error</th><th>Max XY</th></tr></thead><tbody id="trials"></tbody></table></div>
+</details></section>
+<section class="card wide" id="profile" hidden>
+<div>
+<div class="line"><h2>Track support</h2><div class="spacer"></div><span id="total" class="label"></span></div>
+<div id="trace" aria-hidden="true"></div>
+<input type="range" min="0" id="frame" aria-label="Sampled frame" aria-describedby="frameLabel">
+<p id="frameLabel"></p>
+<p class="muted">Drag to inspect the sampled frames. Dark bars show views with at least 12 supported observations. The height counts observed landmarks seen in three or more views.</p>
+</div><div>
+<h2>Focal initialization</h2>
+<div class="scroll"><table>
+<thead><tr><th>Start</th><th>Fitted</th><th>Views</th><th>Support</th></tr></thead>
+<tbody id="initial"></tbody></table></div>
+<p class="muted">Focal lengths as fractions of the long edge, before lens model selection. The strongest reconstruction is highlighted.</p>
+</div>
+</section>
 <section class="card wide" id="rank"><h2>Camera model comparison</h2>
 <p class="muted" id="ranknote"></p><div class="scroll"><table>
 <thead><tr><th>Model</th><th>Score ↓</th><th>Median px</th><th>fx</th><th>fy</th><th>cx</th><th>cy</th><th>k1</th><th>k2</th></tr></thead>
 <tbody id="models"></tbody></table></div>
-<p class="muted">The lowest score wins. The table shows fits before adding the reserved tracks back. All matches were filtered geometrically before splitting. Treat this as an internal comparison. A small residual can coexist with a large calibration error.</p></section>
+<p id="rule" class="muted">The lowest score wins. The table shows fits before adding the reserved tracks back. All matches were filtered geometrically before splitting. Treat this as an internal comparison. A small residual can coexist with a large calibration error.</p></section>
 </main>
 <footer>Each camera is fit independently. All distances assume an exact optical depth and exclude pose, depth and robot errors. A candidate still needs independent verification. Files open locally in this browser.</footer>
 <script type="application/json" id="data">__SESSION_DATA__</script>
@@ -173,11 +216,79 @@ function tab(key){
  for(const btn of $('tabs').children)btn.setAttribute('aria-pressed',String(btn.dataset.key===key));
  let message=description[key][1];
  if(key==='refits')message=result.sensitivity.length+' refits. '+message;
+ if(key==='refits'&&result.geometry==='bundle')message+=' Each refit starts at the full solution and omits one consecutive group of views.';
  if(key==='repeat')message+=' Other recording · '+result.repeat_name;
  txt('caption',message);
  plot();
 }
 function list(id,values){$(id).replaceChildren(...values.map(v=>node('li',v)))}
+function compare(entry){
+ const rows=entry.comparison;
+ show('compare',Array.isArray(rows));
+ if(!Array.isArray(rows))return;
+ const best=key=>Math.min(...rows.map(item=>Number.isFinite(item[key])?item[key]:Infinity));
+ const minError=best('error'),minRay=best('ray');
+ const metric=(x,suffix)=>Number.isFinite(x)?fmt(x)+suffix:'—';
+ $('rivals').replaceChildren();
+ for(const item of rows){
+   const tr=node('tr');
+   const values=[item.label,item.status,metric(item.f,''),metric(item.error,'%'),metric(item.ray,' mm')];
+   values.forEach((v,i)=>{
+     const td=node('td',v);
+     if((i===3&&item.error===minError)||(i===4&&item.ray===minRay))td.className='win';
+     tr.append(td);
+   });
+   $('rivals').append(tr);
+ }
+ txt('compareNote',entry.compareNote);
+ show('sweep',Boolean(entry.posthoc));
+ $('trials').replaceChildren(...(entry.posthoc||[]).map(item=>{
+   const tr=node('tr');
+   for(const v of [item.label,item.status,metric(item.f,''),metric(item.error,'%'),metric(item.ray,' mm')])tr.append(node('td',v));
+   return tr;
+ }));
+}
+function profile(r){
+ const e=r.evidence;
+ const visible=Boolean(r.geometry==='bundle'&&r.params&&e?.observations_by_frame);
+ show('profile',visible);
+ if(!visible)return;
+ txt('total',e.landmarks+' landmarks');
+ const counts=e.observations_by_frame, peak=Math.max(1,...counts);
+ const trace=$('trace'),slider=$('frame');
+ const used=new Set(r.used_indices);
+ trace.replaceChildren(...counts.map((value,index)=>{
+   const col=node('span');
+   col.style.height=100*value/peak+'%';
+   col.className=used.has(index)?'used':value?'':'missing';
+   return col;
+ }));
+ slider.max=counts.length-1;
+ slider.value=counts.indexOf(peak);
+ function detail(){
+   const index=slider.valueAsNumber;
+   Array.from(trace.children).forEach((col,i)=>col.setAttribute('aria-current',i===index?'true':'false'));
+   const name=r.frames[index];
+   txt('frameLabel','Sample '+(index+1)+' · '+name+' · '+counts[index]+' landmarks');
+ }
+ slider.oninput=detail;
+ trace.onclick=event=>{
+   const index=Array.from(trace.children).indexOf(event.target);
+   if(index>=0){slider.value=index;detail()}
+ };
+ detail();
+ const rows=e.starts;
+ const maximum=Math.max(...rows.map(row=>row.support??-1));
+ let highlighted=false;
+ $('initial').replaceChildren(...rows.map(row=>{
+    const tr=node('tr');
+    if(!highlighted && row.support===maximum){tr.className='best';highlighted=true}
+    for(const x of [fmt(row.initial_f_over_long_edge),fmt(row.fitted_f_over_long_edge,3),row.registered??'—',fmt(row.support,1)])tr.append(node('td',x));
+    if(row.reason)tr.title=row.reason;
+    return tr;
+ }));
+}
+const previousRule=$('rule').textContent;
 function select(i){
  active=(i+cameras.length)%cameras.length;
  $('camera').selectedIndex=active;
@@ -196,6 +307,7 @@ function select(i){
  txt('benchmark',entry.benchmark||'');
  show('numbers',fit);show('rank',fit);show('sensor',fit);show('alerts',r.flags.length);
  list('flags',r.flags);list('guidance',r.guidance);
+ profile(r);compare(entry);
  const keys=Object.keys(description).filter(k=>p&&p[k]);
  show('rays',keys.length);
  $('right').style.gridColumn=keys.length?'auto':'1/-1';
@@ -206,10 +318,16 @@ function select(i){
     const box=node('div');box.append(node('small',['fx','fy','cx','cy','k1','k2'][index]),node('b',fmt(value,index>3?5:2)));
     $('params').append(box);
  });
- const label=r.geometry==='scene'?'Sampson':'transfer';
+ const bundle=r.geometry==='bundle';
+ const label=bundle?'reprojection':r.geometry==='scene'?'Sampson':'transfer';
  txt('fitnote',fmt(r.median_px,3)+' px median '+label+' error. '+(Number.isFinite(p.max_focal_change_pct)?'Largest focal change on refits '+fmt(p.max_focal_change_pct)+'%.':'Refit spread unavailable.'));
  $('coverage').replaceChildren(...r.coverage.flat().map(v=>tile(v,Math.max(...r.coverage.flat()),'views',false,false,0)));
  $('models').replaceChildren();txt('ranknote',r.candidates[0].heldout_count+' reserved matches. The score includes a penalty for extra parameters.');
+ txt('rule',bundle?'Lower scores win. The initial reconstruction and track filters saw every track. Intrinsics and poses were then fitted on training tracks. Reserved 3D locations were fitted with these cameras fixed. This is an internal comparison and can miss systematic bias.':previousRule);
+ if(bundle){
+   const first=r.candidates[0];
+   txt('ranknote',first.heldout_tracks+' reserved tracks · '+first.heldout_count+' observations. The score penalizes extra parameters.');
+ }
  for(const item of r.candidates){
    const row=node('tr');
    for(const x of [item.name,fmt(item.score,4),fmt(item.heldout_median_px,3),...item.params.map((x,j)=>fmt(x,j>3?5:2))])row.append(node('td',x));
@@ -222,7 +340,7 @@ function select(i){
    const button=node('button',description[key][0]);button.dataset.key=key;
    button.onclick=()=>tab(key);$('tabs').append(button);
  }
- tab(keys.includes(metric)?metric:keys[0]);
+ tab(keys.includes(metric)?metric:keys.includes('reference')?'reference':keys[0]);
 }
 function openData(data,label){
  const rows=data.schema==='tiltcal.work.v1'?[{name:label,result:data}]:data.cameras;
@@ -230,7 +348,9 @@ function openData(data,label){
  cameras=rows;
  $('camera').replaceChildren(...rows.map((e,i)=>new Option(e.name+' · '+e.result.status,i)));
  $('prev').disabled=$('next').disabled=rows.length<2;
- metric='';select(0);
+ metric='';
+ const anchor=location.hash.slice(1);
+ select(Math.max(0,rows.findIndex(e=>e.id && e.id===anchor)));
 }
 $('camera').onchange=e=>select(e.target.selectedIndex);
 $('prev').onclick=()=>select(active-1);$('next').onclick=()=>select(active+1);

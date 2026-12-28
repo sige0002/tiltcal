@@ -269,6 +269,10 @@ def fit(state, xy, mask, count=1, steps=12, sigma=1.0, weights=None, regularize=
             break
         if old - value < 1e-7 * (1 + old):
             break
+    # Every accepted proposal installs a fresh Lens, even at fixed intrinsics.
+    # Preserve the input object on failure so callers can discard no-op refits.
+    if k is state.lens:
+        return state
     out = State(k, state.R.copy(), state.t.copy(), state.X.copy())
     out.R[frames], out.t[frames], out.X[landmarks] = R, t, X
     return out

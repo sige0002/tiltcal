@@ -13,7 +13,7 @@ from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
 
-from prepare_tum import DIGESTS, checksum
+from prepare_tum import ALL_DIGESTS, DIGESTS, EXTRA_DIGESTS, checksum
 
 TOLERANCE = Decimal("0.020")
 
@@ -40,7 +40,7 @@ def audit(cache, sequence):
         times.append(Decimal(item["timestamp_s"]))
     prefix = f"rgbd_dataset_{sequence}"
     archive = cache / "archives" / f"{prefix}.tgz"
-    if checksum(archive) != DIGESTS[sequence]:
+    if checksum(archive) != ALL_DIGESTS[sequence]:
         raise ValueError(f"Unexpected archive {archive}")
     with (
         tarfile.open(archive, "r:gz") as source,
@@ -76,10 +76,12 @@ def audit(cache, sequence):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("cache", type=Path)
-    cli.add_argument("--sequence", choices=DIGESTS, action="append")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--sequence", choices=ALL_DIGESTS, action="append")
+    group.add_argument("--extra", action="store_true", help="All six additional recordings")
     args = cli.parse_args()
     writer = None
-    for seq in args.sequence or DIGESTS:
+    for seq in args.sequence or (EXTRA_DIGESTS if args.extra else DIGESTS):
         row = audit(args.cache, seq)
         if writer is None:
             writer = csv.DictWriter(sys.stdout, fieldnames=list(row), lineterminator="\n")

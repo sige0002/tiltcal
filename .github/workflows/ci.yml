@@ -30,3 +30,6 @@ jobs:
       - run: test -s demo-work/report.html && test -s demo-work/session.json
       - run: sha256sum -c bench/work/frozen.sha256
       - run: python bench/work/summary.py
+      - run: sha256sum -c bench/bundle/release.sha256
+      - run: python bench/bundle/summary.py
+      - run: python bench/bundle/chart.py && git diff --exit-code docs/bundle.svg

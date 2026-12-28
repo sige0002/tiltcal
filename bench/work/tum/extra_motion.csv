@@ -1,0 +1,7 @@
+sequence,split,profile,source_frames,selected_frames,span_s,median_spacing_s,max_spacing_s,matched_poses,adjacent_pose_pairs,median_step_m,median_step_deg
+freiburg1_room,test,freiburg1,1362,32,45.3717,1.4678,1.4705,32,31,0.456,34.124
+freiburg1_xyz,test,freiburg1,798,32,26.5721,0.8655,0.8692,32,31,0.239,7.6777
+freiburg2_xyz,test,freiburg2,3669,32,122.2939,3.9363,3.9699,32,31,0.1916,4.1764
+freiburg2_pioneer_360,test,freiburg2,1225,32,72.0941,2.3046,2.9357,32,31,0.6371,18.5363
+freiburg3_sitting_rpy,test,freiburg3,820,32,27.5421,0.8721,0.9407,31,30,0.038,21.632
+freiburg3_walking_xyz,test,freiburg3,859,32,28.8939,0.9362,0.981,31,30,0.2125,4.0945

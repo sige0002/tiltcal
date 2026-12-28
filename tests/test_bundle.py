@@ -143,3 +143,99 @@ def test_bundle_cli_with_a_fixed_control(tmp_path):
     assert a["evidence"]["landmarks"] >= 100
     np.testing.assert_allclose(a["params"][:4], TRUTH[:4], atol=2)
     assert (out / "report.html").is_file()
+
+
+def test_failed_lm_updates_are_not_evidence_for_stability(monkeypatch):
+    from tiltcal.bundle import _refits
+
+    def singular(*args, **kwargs):
+        raise np.linalg.LinAlgError("Synthetic failed update")
+
+    state, xy, mask = scene()
+    monkeypatch.setattr(np.linalg, "solve", singular)
+    assert _refits(state, xy, mask, state.lens.size, 5) == []
+
+
+def test_gray_check_on_single_pass_iterator_retains_primary_and_refuses_yaml(monkeypatch, tmp_path):
+    from tiltcal import analyze_many, bundle, save_session
+    from tiltcal.diagnostics import check_projection
+
+    calls = []
+
+    def frames():
+        shared = np.empty((100, 120), np.uint8)
+        for i in range(8):
+            shared.fill(i * 2 + 1)
+            yield str(i), shared
+
+    def solve(stream, *, reference, depth_mm, budget_mm):
+        samples = list(stream)
+        calls.append([int(frame[0, 0]) for name, frame in samples])
+        p = (
+            [100.0, 100.0, 59.5, 49.5, 0.0, 0.0]
+            if len(calls) == 1
+            else [180.0, 180.0, 59.5, 49.5, 0.0, 0.0]
+        )
+        result = dict(
+            schema="tiltcal.work.v1",
+            geometry="bundle",
+            model_name="Pinhole",
+            width=120,
+            height=100,
+            params=p,
+            frames=[s for s, _ in samples],
+            flags=[],
+            guidance=[],
+            status="candidate",
+            sensitivity=[p] * 4,
+            candidates=[dict(name="Pinhole", params=p, score=0.0)],
+        )
+        result["projection"], _ = check_projection(result, depth_mm=depth_mm, budget_mm=budget_mm)
+        return result
+
+    monkeypatch.setattr(bundle, "analyze", solve)
+    session = analyze_many({"test": frames()}, geometry="bundle", check_gray=True)
+    result = session["cameras"][0]["result"]
+    assert calls == [list(range(1, 16, 2)), list(range(0, 16, 2))]
+    assert result["status"] == "review"
+    assert result["params"][0] == 100.0
+    assert result["quantization_check"]["focal_change_pct"] == pytest.approx(80.0)
+    assert result["projection"]["quantization"]["max_mm"] > 10.0
+    save_session(session, tmp_path)
+    assert not list(tmp_path.rglob("*.yaml"))
+    with pytest.raises(ValueError, match="bundle"):
+        analyze([], geometry="plane", check_gray=True)
+
+
+def test_reference_is_read_only_after_reconstruction(monkeypatch):
+    from tiltcal import bundle, camera_info
+
+    sequence = [(str(i), np.full((128, 142), i, np.uint8)) for i in range(10)]
+
+    def intercept(images, facts):
+        assert all(a.shape == (128, 142) for a in images)
+        assert facts == {}
+        return np.zeros((10, 50, 2)), facts
+
+    def end(*args):
+        p = [100.0, 100.0, 70.5, 63.5, 0.0, 0.0]
+        return dict(
+            geometry="bundle",
+            width=142,
+            height=128,
+            params=p,
+            sensitivity=[p] * 4,
+            candidates=[dict(name="fixed", params=p, score=0.0)],
+            flags=[],
+            guidance=[],
+        )
+
+    monkeypatch.setattr(bundle, "build", intercept)
+    monkeypatch.setattr(bundle, "_initialize", lambda xy, size, facts: (None, None, xy))
+    monkeypatch.setattr(bundle, "_report", end)
+    foreign = camera_info(dict(width=142, height=128, params=[150.0, 150.0, 70.5, 63.5, 0.0, 0.0]))
+    a = analyze(sequence, geometry="bundle", budget_mm=10.0)
+    b = analyze(sequence, geometry="bundle", reference=foreign, budget_mm=10.0)
+    assert a["params"] == b["params"] and a["candidates"] == b["candidates"]
+    assert a["status"] == "candidate" and b["status"] == "review"
+    assert b["projection"]["reference"]["max_mm"] > 10

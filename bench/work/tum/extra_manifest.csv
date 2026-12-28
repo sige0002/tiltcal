@@ -1,0 +1,7 @@
+sequence,split,profile,stratum,description
+freiburg1_room,test,freiburg1,mixed,Office room loop with a handheld camera
+freiburg1_xyz,test,freiburg1,translation,Office desk with axial translations and roughly fixed orientation
+freiburg2_xyz,test,freiburg2,translation,Slow axial translations
+freiburg2_pioneer_360,test,freiburg2,rotation,Robot-mounted camera during a turn on the spot
+freiburg3_sitting_rpy,test,freiburg3,rotation,Desk conversation with seated people and roll pitch yaw camera motion
+freiburg3_walking_xyz,test,freiburg3,translation,People walking in an office and axial camera motion

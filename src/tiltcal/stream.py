@@ -74,15 +74,20 @@ def analyze(
     start=0.0,
     duration=None,
     topic=None,
+    check_gray=False,
 ):
     """Return a diagnostic record in native pixel coordinates.
 
     Sources may be folders, videos, bag paths with a topic, or iterables
     of (label, grayscale uint8 array). File-backed scene candidates get a
     second pass with the least significant gray bit removed. Bundle uses
-    independent focal starts with a shared reconstruction per start. A reference
-    only enters after fitting.
+    independent focal starts with a shared reconstruction per start. Set
+    check_gray=True in bundle mode for a one-bit perturbation test on returns.
+    Non-file inputs for this check are buffered in memory. A reference enters
+    only after fitting.
     """
+    if check_gray and geometry != "bundle":
+        raise ValueError("The optional gray check requires bundle geometry")
     file_input = isinstance(source, (str, Path))
 
     def read():
@@ -109,9 +114,17 @@ def analyze(
             reference=reference,
         )
 
-    result = fit(read(), reference)
-    if result.get("geometry") == "scene" and result["status"] == "candidate" and file_input:
-        alternate = fit(((label, image & 254) for label, image in read()))
+    buffered = None
+    if check_gray and not file_input:
+        # Some iterators reuse a single mutable image buffer.
+        buffered = [(name, np.copy(image)) for name, image in read()]
+    result = fit(read() if buffered is None else iter(buffered), reference)
+    scene_check = (
+        result.get("geometry") == "scene" and result["status"] == "candidate" and file_input
+    )
+    if scene_check or (check_gray and result["params"] is not None):
+        second = read() if buffered is None else iter(buffered)
+        alternate = fit(((label, image & 254) for label, image in second))
         _probe(result, alternate)
         if result["flags"]:
             result["status"] = "review"

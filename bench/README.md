@@ -1,5 +1,7 @@
 # Camera benchmark
 
+For moving cameras see the [32-frame bundle evaluation](bundle/README.md), including COLMAP controls, failures and [all interactive results](https://sige0002.github.io/tiltcal/bundle.html).
+
 This page separates a book close-up test from transfer checks. Compute the first table using `python bench/summary.py` from a checkout. It uses the checked-in CSV files and Python's standard library.
 
 ## HomoTT Book

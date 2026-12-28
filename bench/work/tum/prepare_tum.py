@@ -23,6 +23,16 @@ DIGESTS = {
     "freiburg3_long_office_household": "c7cd8e1afb87c80e5744a356214819b110fa09b4744fa4ba0cc2382f9ba59e9c",
     "freiburg3_sitting_halfsphere": "ba9f0fab0d07e22f04fbfae16eb4e3fb44088a32c920ad36c782b5024ed4b767",
 }
+# Separate group of six recordings. Keep the original default selection.
+EXTRA_DIGESTS = {
+    "freiburg1_room": "5ace47a1d2e53696bc939a84999293a04a7226958e848a609666691fd3cc38da",
+    "freiburg1_xyz": "a0236d97b8c30cd93b653656d2b6c293ff7c982a4130ef2a1a8beecdb124ef98",
+    "freiburg2_xyz": "a4903027a7fe6bc6573a1ce96a8afa5689f15d74f4a3f0627e91b5799f62e40b",
+    "freiburg2_pioneer_360": "35bd9d764e29a52a90c166ae93fe648a1c540f636c5f690d87aca5f884e2c8ce",
+    "freiburg3_sitting_rpy": "2ac397fff9e21cbfad707d549bc07b83d27fe02f59f3678072e9a7bba684a67e",
+    "freiburg3_walking_xyz": "1459e9488ac0e61a2ec80dfbc35cfb77942f6d8eabded1c8d26a70be650d0e1d",
+}
+ALL_DIGESTS = {**DIGESTS, **EXTRA_DIGESTS}
 # Color camera table, with distortion ordered as k1, k2, p1, p2, k3.
 RGB = {
     "freiburg1": (
@@ -83,7 +93,7 @@ def checksum(path):
 
 
 def verify(path, sequence):
-    if checksum(path) != DIGESTS[sequence]:
+    if checksum(path) != ALL_DIGESTS[sequence]:
         raise ValueError(f"Unexpected SHA-256 for {path}")
 
 
@@ -164,7 +174,7 @@ def prepare(cache, sequence, download):
         fx, fy, cx, cy = intrinsics
         meta = {
             "sequence": sequence,
-            "split": "development" if profile == "freiburg1" else "test",
+            "split": "development" if sequence == "freiburg1_desk" else "test",
             "profile": profile,
             "sensor": sensor,
             "width": 640,
@@ -179,7 +189,7 @@ def prepare(cache, sequence, download):
             "full_precision": FULL[profile],
             "reference_url": REFERENCE,
             "archive_url": url,
-            "archive_sha256": DIGESTS[sequence],
+            "archive_sha256": ALL_DIGESTS[sequence],
             "rgb_frames": count,
             "frames": manifest,
         }
@@ -203,7 +213,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("cache", type=Path)
     cli.add_argument("--download", action="store_true")
-    cli.add_argument("--sequence", choices=DIGESTS, action="append")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--sequence", choices=ALL_DIGESTS, action="append")
+    group.add_argument("--extra", action="store_true", help="All six additional recordings")
     args = cli.parse_args()
-    for name in args.sequence or DIGESTS:
+    for name in args.sequence or (EXTRA_DIGESTS if args.extra else DIGESTS):
         prepare(args.cache, name, args.download)

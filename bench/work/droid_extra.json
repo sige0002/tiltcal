@@ -1,0 +1,210 @@
+[
+  {
+    "lab": "AUTOLab",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "AUTOLab+5d05c5aa+2023-07-07-18h-47m-14s",
+    "metadata": "robotics/droid_raw/1.0.1/AUTOLab/success/2023-07-07/Fri_Jul__7_18:47:14_2023/metadata_AUTOLab+5d05c5aa+2023-07-07-18h-47m-14s.json",
+    "frames": 313,
+    "cameras": {
+      "wrist": {
+        "serial": "18026681",
+        "width": 1280,
+        "height": 720,
+        "sha256": "1d6331b22f8f104a33d45d61f79fdaf1b15a550f29f6ecd7aa3e2cb69f843907"
+      }
+    }
+  },
+  {
+    "lab": "CLVR",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "CLVR+236539bc+2023-05-09-03h-31m-00s",
+    "metadata": "robotics/droid_raw/1.0.1/CLVR/success/2023-05-09/Tue_May__9_03:31:00_2023/metadata_CLVR+236539bc+2023-05-09-03h-31m-00s.json",
+    "frames": 154,
+    "cameras": {
+      "wrist": {
+        "serial": "16787047",
+        "width": 1280,
+        "height": 720,
+        "sha256": "51360235eaa8cb89aecdf4676e9acb3c8ef0e2118322e69a29c471ed6ce30e44"
+      }
+    }
+  },
+  {
+    "lab": "GuptaLab",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "GuptaLab+553d1bd5+2023-04-20-14h-46m-15s",
+    "metadata": "robotics/droid_raw/1.0.1/GuptaLab/success/2023-04-20/Thu_Apr_20_14:46:15_2023/metadata_GuptaLab+553d1bd5+2023-04-20-14h-46m-15s.json",
+    "frames": 179,
+    "cameras": {
+      "wrist": {
+        "serial": "16291792",
+        "width": 1280,
+        "height": 720,
+        "sha256": "725003bee41ae970be43e81d8e499c45ed4d5c554cc6ab3c5615030bc63d2565"
+      }
+    }
+  },
+  {
+    "lab": "ILIAD",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "ILIAD+sbd7d2c6+2023-05-07-17h-11m-56s",
+    "metadata": "robotics/droid_raw/1.0.1/ILIAD/success/2023-05-07/Sun_May__7_17:11:56_2023/metadata_ILIAD+sbd7d2c6+2023-05-07-17h-11m-56s.json",
+    "frames": 443,
+    "cameras": {
+      "wrist": {
+        "serial": "17368348",
+        "width": 1280,
+        "height": 720,
+        "sha256": "9ba5e5b76de9cbaef6d79bec83183880c8227a4f755da70998e08cf07a06d18b"
+      }
+    }
+  },
+  {
+    "lab": "IPRL",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "IPRL+w026bb9b+2023-04-21-00h-13m-24s",
+    "metadata": "robotics/droid_raw/1.0.1/IPRL/success/2023-04-21/Fri_Apr_21_00:13:24_2023/metadata_IPRL+w026bb9b+2023-04-21-00h-13m-24s.json",
+    "frames": 346,
+    "cameras": {
+      "wrist": {
+        "serial": "12391924",
+        "width": 1280,
+        "height": 720,
+        "sha256": "7062c4128150ec1bcbaa8f6382929452bac3877465770dfbb01104a6d5b35b42"
+      }
+    }
+  },
+  {
+    "lab": "IRIS",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "IRIS+ef107c48+2023-03-02-16h-36m-40s",
+    "metadata": "robotics/droid_raw/1.0.1/IRIS/success/2023-03-02/Thu_Mar__2_16_36_40_2023/metadata_IRIS+ef107c48+2023-03-02-16h-36m-40s.json",
+    "frames": 166,
+    "cameras": {
+      "wrist": {
+        "serial": "19824535",
+        "width": 672,
+        "height": 376,
+        "sha256": "d80a3828515c228e334a78cba5f5f3da6957dd9aeae8d664e9d0b4169d9bec36"
+      }
+    }
+  },
+  {
+    "lab": "PennPAL",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "PennPAL+06b0ffa5+2023-04-29-16h-45m-25s",
+    "metadata": "robotics/droid_raw/1.0.1/PennPAL/success/2023-04-29/Sat_Apr_29_16:45:25_2023/metadata_PennPAL+06b0ffa5+2023-04-29-16h-45m-25s.json",
+    "frames": 159,
+    "cameras": {
+      "wrist": {
+        "serial": "14436910",
+        "width": 1280,
+        "height": 720,
+        "sha256": "f5d81b47872d8dbf90dfe14dae5759bfc664d282670f9fee0224482cfa19a376"
+      }
+    }
+  },
+  {
+    "lab": "RAD",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "RAD+62828209+2023-09-09-07h-30m-52s",
+    "metadata": "robotics/droid_raw/1.0.1/RAD/success/2023-09-09/Sat_Sep__9_07:30:52_2023/metadata_RAD+62828209+2023-09-09-07h-30m-52s.json",
+    "frames": 199,
+    "cameras": {
+      "wrist": {
+        "serial": "15102076",
+        "width": 1280,
+        "height": 720,
+        "sha256": "ceb6bffc4c1ecc3d90ba0e2a6f8229a46a67be868e1a24a05425c61f588fdace"
+      }
+    }
+  },
+  {
+    "lab": "RAIL",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "RAIL+80edfcb1+2023-04-12-15h-23m-07s",
+    "metadata": "robotics/droid_raw/1.0.1/RAIL/success/2023-04-12/Wed_Apr_12_15:23:07_2023/metadata_RAIL+80edfcb1+2023-04-12-15h-23m-07s.json",
+    "frames": 188,
+    "cameras": {
+      "wrist": {
+        "serial": "13062452",
+        "width": 672,
+        "height": 376,
+        "sha256": "da10f31b4e51814d8a2b8092a2bb26ea6dff0ccc7aad2b06ff03b6832a3b047b"
+      }
+    }
+  },
+  {
+    "lab": "REAL",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "REAL+4dbb5646+2023-05-12-14h-38m-49s",
+    "metadata": "robotics/droid_raw/1.0.1/REAL/success/2023-05-12/Fri_May_12_14:38:49_2023/metadata_REAL+4dbb5646+2023-05-12-14h-38m-49s.json",
+    "frames": 420,
+    "cameras": {
+      "wrist": {
+        "serial": "11744905",
+        "width": 1280,
+        "height": 720,
+        "sha256": "bdc563ed78b646def9e66a4e8e79ce2e05dda23e20c44790eecc84bcca45d6dc"
+      }
+    }
+  },
+  {
+    "lab": "RPL",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "RPL+cb4f6842+2023-05-23-13h-21m-12s",
+    "metadata": "robotics/droid_raw/1.0.1/RPL/success/2023-05-23/Tue_May_23_13:21:12_2023/metadata_RPL+cb4f6842+2023-05-23-13h-21m-12s.json",
+    "frames": 270,
+    "cameras": {
+      "wrist": {
+        "serial": "17225336",
+        "width": 1280,
+        "height": 720,
+        "sha256": "bd123e271753b36a092f8144772aa65eec7b8ee0039bfb76c85c530c2748e432"
+      }
+    }
+  },
+  {
+    "lab": "TRI",
+    "group": "extra",
+    "success_index": 99,
+    "uuid": "TRI+938130c4+2023-08-07-16h-06m-12s",
+    "metadata": "robotics/droid_raw/1.0.1/TRI/success/2023-08-07/Mon_Aug__7_16:06:12_2023/metadata_TRI+938130c4+2023-08-07-16h-06m-12s.json",
+    "frames": 192,
+    "cameras": {
+      "wrist": {
+        "serial": "19824535",
+        "width": 1280,
+        "height": 720,
+        "sha256": "c5f955ff319bbd3de05b4c89d0cd7ae875d5def5ca256ab36b051186fd79012f"
+      }
+    }
+  },
+  {
+    "lab": "WEIRD",
+    "group": "extra",
+    "success_index": 98,
+    "uuid": "WEIRD+30c3da59+2023-11-21-22h-42m-20s",
+    "metadata": "robotics/droid_raw/1.0.1/WEIRD/success/2023-11-21/Tue_Nov_21_22:42:20_2023/metadata_WEIRD+30c3da59+2023-11-21-22h-42m-20s.json",
+    "frames": 421,
+    "cameras": {
+      "wrist": {
+        "serial": "13263313",
+        "width": 1280,
+        "height": 720,
+        "sha256": "502dbac428f361957371c0170457ce7ccd0a1708f45ec33100e521d6df237733"
+      }
+    }
+  }
+]

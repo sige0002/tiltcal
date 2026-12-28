@@ -1,24 +1,25 @@
 # Camera checks from RGB recordings
 
-[Open 57 real inputs](https://sige0002.github.io/tiltcal/work.html) · [Read the benchmark](bench/work/README.md) · [Plane method](METHOD.md) · [日本語](README.ja.md)
+[Explore 82 bundle inputs](https://sige0002.github.io/tiltcal/bundle.html) · [Previous 57 inputs](https://sige0002.github.io/tiltcal/work.html) · [Read the benchmark](bench/work/README.md) · [Plane method](METHOD.md) · [日本語](README.ja.md)
 
-Use `tiltcal work` to decide whether a recording contains enough evidence to investigate a calibration. The ordinary-scene solver is experimental. It often fails on wrist recordings. For a new calibration, record a deliberate sweep of a textured plane, then verify on independent data. If the camera already supplies validated intrinsics for exactly this image mode, keep them.
+Use `tiltcal work` to decide whether a recording contains enough evidence to investigate a calibration. Use the new `bundle` mode for moving wrists. The older pairwise `scene` mode remains the default for existing scripts. For a new calibration, record a deliberate sweep of a textured plane, then verify on independent data. If the camera already supplies validated intrinsics for exactly this image mode, keep them.
 
 ## One command per capture setup
 
 Start with `python -m pip install "tiltcal[bag] @ git+https://github.com/sige0002/tiltcal.git"`. All commands run locally on CPU. Use an empty output folder each time.
 
 ```bash
-tiltcal work demo --frames 16 --out simulated
-tiltcal work wrist.mp4 left.mp4 right.mp4 --depth-mm 500 --budget-mm 10 --out session
-tiltcal work wrist.mp4 --start 2 --duration 8 --out window
-tiltcal work ./bag --image-topic /wrist/image_raw --image-topic /side/image_raw --out topics
+tiltcal work demo --geometry bundle --frames 16 --out simulated
+tiltcal work wrist.mp4 left.mp4 right.mp4 --geometry bundle --depth-mm 500 --budget-mm 10 --out session
+tiltcal work wrist.mp4 --geometry bundle --check-gray --start 2 --duration 8 --out window
+tiltcal work ./bag --geometry bundle --image-topic /wrist/image_raw --image-topic /side/image_raw --out topics
 tiltcal work cover.mp4 --geometry plane --repeat second-take.mp4 --out repeat
 tiltcal work photos --geometry auto --compare measured.yaml --depth-mm 700 --out comparison
 ```
 
 * Each input gets its own camera model. Multiple paths can be videos or directories of stills. For ROS 1 or ROS 2 use **one bag** and repeat `--image-topic`. No transform, synchronization or hand–eye calibration is inferred.
-* For `scene`, move the camera sideways while varying pitch and yaw. Keep static texture at several depths visible. A moving arm seen from a fixed camera can be misleading. With stationary cameras, capture a tilted rigid target separately. Fill the view so the solver matches the target. Use `plane` explicitly for that recording.
+* Use `--geometry bundle` for a moving, fixed-focus camera. It reconstructs a connected scene and refines shared intrinsics, poses and 3D points. The [bundle guide](BUNDLE.md) explains its assumptions, research and local refits. See [the benchmark](bench/bundle/README.md) before relying on a candidate. Add `--check-gray` to rerun a returned estimate after clearing the lowest bit of every pixel. A disagreement can revoke a candidate without altering its original parameters.
+* For `bundle` and `scene`, move the camera sideways while varying pitch and yaw. Keep static texture at several depths visible. A moving arm seen from a fixed camera can be misleading. With stationary cameras, capture a tilted rigid target separately. Fill the view so the solver matches the target. Use `plane` explicitly for that recording.
 * For `plane`, point the camera at one flat textured surface such as a book cover. Move the camera or the target, using varied angles in both directions. Its dimensions are irrelevant. The older `tiltcal cover.mp4` command still provides explicit parameter locks, crop/resize export and a photo-based viewer.
 * `auto` tries a plane on strong homography support and otherwise uses the scene solver. It requires the initial scene motion checks. Its choice can be wrong on scenes dominated by a table or a distant wall.
 * Use 8–80 frames (default 32), sampled uniformly across indices including endpoints. For longer videos use `--start` and `--duration` in nominal playback seconds. Video times depend on container FPS. In a bag each topic starts at its own first image header stamp. Stills sort by filename. Display rotations are ignored.
@@ -28,7 +29,7 @@ tiltcal work photos --geometry auto --compare measured.yaml --depth-mm 700 --out
 
 ## Decisions and output
 
-Open `report.html` in a browser, or load `session.json` or a `cam-01/result.json` in the [online viewer](https://sige0002.github.io/tiltcal/work.html). Files stay in the browser. The report includes labels, frame names, timestamps if supplied and error messages. Inspect it before sharing. It embeds no video frames.
+Open `report.html` in a browser, or load `session.json` or a `cam-01/result.json` in the [online viewer](https://sige0002.github.io/tiltcal/bundle.html). Files stay in the browser. The report includes labels, frame names, timestamps if supplied and error messages. Inspect it before sharing. It embeds no video frames.
 
 | Status | Meaning | Output |
 | --- | --- | --- |
@@ -44,11 +45,13 @@ from tiltcal import analyze, analyze_many, save_session
 
 one = analyze("cover.mp4", geometry="plane", depth_mm=600)
 print(one["status"], one["params"], one["guidance"])
-batch = analyze_many({"wrist": "a.mp4", "side": "b.mp4"}, budget_mm=10)
+batch = analyze_many(
+    {"wrist": "a.mp4", "side": "b.mp4"}, geometry="bundle", check_gray=True, budget_mm=10
+)
 save_session(batch, "run")
 ```
 
-`analyze` also accepts an iterable of `(label, uint8_grayscale_array)` pairs. Supply already sampled images in acquisition order. Only the first `frames` are consumed. That path cannot reread the stream for the one-bit probe.
+`analyze` also accepts an iterable of `(label, uint8_grayscale_array)` pairs. Supply already sampled images in acquisition order. Only the first `frames` are consumed. For `bundle` with `check_gray=True` the iterator is copied into memory once. The automatic `scene` probe only runs with file-backed inputs.
 
 ## Reading the numbers
 
@@ -61,7 +64,7 @@ For a pixel `u` let `r(u)` be the inverse-distorted ray with third coordinate on
 | Refits | Largest change from the full fit when groups of views are dropped |
 | Models | Largest shift between the winning model and near-tied alternatives trained on the same tracks |
 | Tracks | Winner with reserved matches added back versus the original training fit |
-| Gray levels | Full fit versus a file-backed scene rerun after clearing the lowest gray bit |
+| Gray levels | Full fit versus a rerun after clearing the lowest gray bit. Automatic for file-backed scene candidates and optional for bundle estimates |
 | Repeat | Two recordings supplied with `--repeat` |
 | Reference | Difference from the supplied camera model, simulated parameters or a benchmark reference |
 
@@ -69,7 +72,7 @@ The report shows median, 90th percentile and maximum over the 63 values for each
 
 These are **sensitivity tests**. They provide neither a confidence interval nor an accuracy guarantee. All refits can share the same wrong center or lens model. In our [Freiburg 3 sitting trial](bench/work/release.csv) the 10 mm budget allowed a candidate, yet reference disagreement reached 11.54 mm. The 57-input viewer adds independent scores after the runs and preserves the original decisions. A CLI comparison with `--compare` and a budget includes that reference in the decision.
 
-## How the estimator works
+## How the scene and plane estimators work
 
 1. Reduce the long edge to at most 960 pixels for feature extraction. Keep native image coordinates for fitting. Videos and still-image folders use color decoding followed by the same OpenCV gray conversion. File-backed scene candidates also undergo the one-bit perturbation above. The solver retains the original parameters regardless of that outcome.
 2. Scene mode matches RootSIFT features across several frame gaps and discounts stationary background, low motion and poorly distributed matches. MAGSAC filters fundamental matrices and measures homography support. Keep up to 36 pairs, favoring coverage and motion across the clip. Motion of a dominant rigid foreground can still look like camera motion.
