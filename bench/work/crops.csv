@@ -1,0 +1,91 @@
+camera,condition,left_px,method,status,model,reference_f_px,f_px,error_pct,center_px,flags
+DellWide,full,0,centered,review,radial2,762.1511940857675,758.2725587768663,0.5089062825065604,0.0,Tilt the plane in a second direction. Roll and zoom alone are insufficient. | Little border coverage. Fill more of the frame at several angles.
+DellWide,full,0,free,review,radial2+center,762.1511940857675,813.2784960611552,6.708288640381532,33.60397376643867,Tilt the plane in a second direction. Roll and zoom alone are insufficient. | Little border coverage. Fill more of the frame at several angles.
+DellWide,full,0,select,review,radial2+center,762.1511940857675,804.3688622967547,5.539277316442326,31.032678204472184,Tilt the plane in a second direction. Roll and zoom alone are insufficient. | Models with similar validation scores disagree on ray geometry.
+DellWide,crop,256,centered,review,radial2,762.1511940857675,849.228966920546,11.425262272170533,128.0,"Tilt the plane in a second direction. Roll and zoom alone are insufficient. | Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped."
+DellWide,crop,256,free,review,radial2+center,762.1511940857675,797.2167270137903,4.600863083352547,24.392280938218633,Tilt the plane in a second direction. Roll and zoom alone are insufficient.
+DellWide,crop,256,select,review,radial2+center,762.1511940857675,795.0404959756182,4.315325114631974,24.101895622878065,Tilt the plane in a second direction. Roll and zoom alone are insufficient.
+IPhoneOldBack,full,0,centered,candidate,radial2,3300.234975221016,3344.557534482762,1.3430122277513723,0.0,
+IPhoneOldBack,full,0,free,candidate,radial2+center,3300.234975221016,3344.057097523987,1.3278485511485805,48.3552140678625,
+IPhoneOldBack,full,0,select,candidate,radial2+center,3300.234975221016,3344.8385477482316,1.3515271749469315,43.86636708342149,
+IPhoneOldBack,crop,806,centered,review,radial2,3300.234975221016,3447.835409935407,4.4724219888163,403.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped."
+IPhoneOldBack,crop,806,free,candidate,radial2+center,3300.234975221016,3349.8828364201318,1.504373524063718,37.261131963063065,
+IPhoneOldBack,crop,806,select,candidate,radial2+center+aspect,3300.234975221016,3345.528964449354,1.3724474035460066,41.70553359627741,
+IPhoneOldFront,full,0,centered,candidate,radial2,2872.9329493310133,2877.561893613571,0.1611226006383415,0.0,
+IPhoneOldFront,full,0,free,candidate,radial2+center,2872.9329493310133,2879.886572806729,0.24203918428846727,20.937739925677523,
+IPhoneOldFront,full,0,select,candidate,radial2+center,2872.9329493310133,2875.477359994047,0.08856491633841834,20.867686136591995,
+IPhoneOldFront,crop,617,centered,candidate,radial2,2872.9329493310133,2979.2189998995977,3.6995659990371133,308.5,
+IPhoneOldFront,crop,617,free,candidate,radial2+center,2872.9329493310133,2882.015206810127,0.3161318986309336,18.68270179659239,
+IPhoneOldFront,crop,617,select,candidate,radial2+center,2872.9329493310133,2885.350725381724,0.43223340988873815,18.069496444415165,
+IPhoneZBHBack,full,0,centered,candidate,radial2,3270.495671199961,3263.865790179082,0.20271792680424117,0.0,
+IPhoneZBHBack,full,0,free,candidate,radial2+center,3270.495671199961,3262.0779734536254,0.2573829349618806,6.747731636501472,
+IPhoneZBHBack,full,0,select,candidate,radial2,3270.495671199961,3258.7303997185336,0.35973970505549513,0.0,
+IPhoneZBHBack,crop,806,centered,review,radial2,3270.495671199961,3247.9364517965896,0.6897798276276124,403.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped. | Focal estimate changes by more than 5% across view splits."
+IPhoneZBHBack,crop,806,free,review,radial2+center,3270.495671199961,3254.7357658688643,0.48188124723352876,0.8032843423682997,Fitted radial model does not reliably invert across the sensor.
+IPhoneZBHBack,crop,806,select,candidate,radial2+center+aspect,3270.495671199961,3300.930766986776,0.9305958131920589,64.34557132660218,
+IPhoneZBHfront,full,0,centered,candidate,radial2,2892.2682949085465,2880.860741055893,0.39441547911496233,0.0,
+IPhoneZBHfront,full,0,free,candidate,radial2+center,2892.2682949085465,2880.6419142822992,0.4019814014735057,1.2125495376936983,
+IPhoneZBHfront,full,0,select,candidate,radial2,2892.2682949085465,2882.188921734654,0.3484937131052468,0.0,
+IPhoneZBHfront,crop,617,centered,review,radial2,2892.2682949085465,3085.1930445800926,6.670361460282392,308.5,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped. | Focal estimate changes by more than 5% across view splits."
+IPhoneZBHfront,crop,617,free,candidate,radial2+center,2892.2682949085465,2882.263962112314,0.34589919662169066,1.3235924786292446,
+IPhoneZBHfront,crop,617,select,candidate,radial2+center,2892.2682949085465,2882.081207682293,0.3522179198999775,1.3184419598825183,
+LenovoTabletBack,full,0,centered,candidate,radial2,2258.8210495705807,2256.551201896132,0.10048815840812964,0.0,
+LenovoTabletBack,full,0,free,candidate,radial2+center,2258.8210495705807,2245.51000045532,0.5892918838254602,18.200725780914947,
+LenovoTabletBack,full,0,select,candidate,radial2+center,2258.8210495705807,2245.0474693615515,0.6097685432694067,17.214340244431025,
+LenovoTabletBack,crop,518,centered,review,radial2,2258.8210495705807,2341.8459416128726,3.675585193350117,259.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped."
+LenovoTabletBack,crop,518,free,candidate,radial2+center,2258.8210495705807,2252.7178273387544,0.27019503085410346,17.054073149551062,
+LenovoTabletBack,crop,518,select,candidate,pinhole+center+aspect,2258.8210495705807,2245.5158080252495,0.5890347775827864,11.530861532751816,
+LenovoTabletFront,full,0,centered,candidate,radial2,1324.3093068091666,1357.6641181465823,2.5186571721512507,0.0,
+LenovoTabletFront,full,0,free,candidate,radial2+center,1324.3093068091666,1344.2752735711429,1.5076513212825438,27.203023844746017,
+LenovoTabletFront,full,0,select,candidate,radial2+center,1324.3093068091666,1337.544353933337,0.999392442242919,27.86778900151525,
+LenovoTabletFront,crop,320,centered,review,radial2,1324.3093068091666,1401.7891676642253,5.850586449606787,160.0,Focal estimate changes by more than 5% across view splits.
+LenovoTabletFront,crop,320,free,candidate,radial2+center,1324.3093068091666,1339.987013788823,1.1838402780262047,29.670640694463206,
+LenovoTabletFront,crop,320,select,candidate,radial2+center,1324.3093068091666,1342.977029542193,1.4096195380522536,29.76731778732852,
+MotoBack,full,0,centered,candidate,radial2,3286.536294872444,3310.114968195244,0.7174323119323756,0.0,
+MotoBack,full,0,free,candidate,radial2+center,3286.536294872444,3301.560866994255,0.45715521673233006,7.100656234177272,
+MotoBack,full,0,select,candidate,radial2,3286.536294872444,3300.615968089565,0.42840461671114216,0.0,
+MotoBack,crop,832,centered,review,radial2,3286.536294872444,3337.4776365018156,1.5500008841785373,416.0,"Large transfer errors. Check planarity, motion blur, and focus. | Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped."
+MotoBack,crop,832,free,review,radial2+center,3286.536294872444,3287.486638415607,0.02891626496399624,4.0136670789613005,Fitted radial model does not reliably invert across the sensor.
+MotoBack,crop,832,select,candidate,radial2+center+aspect,3286.536294872444,3289.217226536516,0.08157316467962694,14.153684370885307,
+MotoFront,full,0,centered,candidate,radial2,1817.3879709047667,1785.944414415453,1.7301510185334767,0.0,
+MotoFront,full,0,free,candidate,radial2+center,1817.3879709047667,1824.9961112275407,0.41863049852730594,26.45633533659948,
+MotoFront,full,0,select,candidate,radial2+center+aspect,1817.3879709047667,1812.5555625655534,0.2658985542205117,8.863504819512645,
+MotoFront,crop,518,centered,review,radial2,1817.3879709047667,2006.8267975000372,10.423686611118077,259.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped. | Focal estimate changes by more than 5% across view splits."
+MotoFront,crop,518,free,candidate,radial2+center,1817.3879709047667,1827.8744025249496,0.5770056690186154,27.002834477911534,
+MotoFront,crop,518,select,candidate,radial2+center+aspect,1817.3879709047667,1817.3373713723536,0.0027841899045921714,11.67231238480579,
+Olympus,full,0,centered,candidate,radial2,3084.805672183427,3087.619240193185,0.09120730148834966,0.0,
+Olympus,full,0,free,candidate,radial2+center,3084.805672183427,2919.3083731226193,5.364918139030406,143.7078295451126,
+Olympus,full,0,select,candidate,radial2+center,3084.805672183427,2919.2463231219476,5.3669296109759905,156.45531565205798,
+Olympus,crop,563,centered,candidate,radial2,3084.805672183427,3194.519835010539,3.556598842398273,281.5,
+Olympus,crop,563,free,review,radial2+center,3084.805672183427,2941.3034180129994,4.651905806074863,136.70386463830113,Principal point is far from the image center.
+Olympus,crop,563,select,review,radial2+center,3084.805672183427,2936.7251505001045,4.800319288135613,139.25258005186367,Principal point is far from the image center.
+SamsungBack,full,0,centered,candidate,radial2,3061.2977887014717,3041.6874734146118,0.6405882942599361,0.0,
+SamsungBack,full,0,free,candidate,radial2+center,3061.2977887014717,3033.4357974947925,0.9101365868263822,25.866547559147694,
+SamsungBack,full,0,select,candidate,radial2+center+aspect,3061.2977887014717,2962.953312744354,3.2125092932835164,30.071671178908943,
+SamsungBack,crop,652,centered,candidate,radial2,3061.2977887014717,3184.951077255333,4.039244042518053,326.0,
+SamsungBack,crop,652,free,review,radial2+center,3061.2977887014717,3044.629422703319,0.5444869185765477,14.465131251919827,Principal point changes by over 4% of image scale across splits.
+SamsungBack,crop,652,select,candidate,radial2+center+aspect,3061.2977887014717,3005.6345903497104,1.818287608516922,3.9620919891342674,
+SamsungFront,full,0,centered,candidate,radial2,1386.5649223216571,1396.5417506911563,0.7195356098287808,0.0,
+SamsungFront,full,0,free,candidate,radial2+center,1386.5649223216571,1397.1593909566843,0.764080243519194,3.328414016709783,
+SamsungFront,full,0,select,candidate,radial2,1386.5649223216571,1398.0277580063557,0.8267074624609183,0.0,
+SamsungFront,crop,384,centered,review,radial2,1386.5649223216571,1447.3425581439858,4.383324202415473,192.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped. | Focal estimate changes by more than 5% across view splits."
+SamsungFront,crop,384,free,candidate,radial2+center,1386.5649223216571,1399.9537789932126,0.9656133986959192,6.062938590589306,
+SamsungFront,crop,384,select,candidate,radial2+center,1386.5649223216571,1402.983954622821,1.184151714560322,6.102512281066129,
+SamsungGlossyBack,full,0,centered,review,radial2,2522.8592226496376,2556.0786059923935,1.3167355135998093,0.0,Tilt the plane in a second direction. Roll and zoom alone are insufficient.
+SamsungGlossyBack,full,0,free,review,radial2+center,2522.8592226496376,2569.211060041156,1.8372740331835669,14.096151818595203,Tilt the plane in a second direction. Roll and zoom alone are insufficient.
+SamsungGlossyBack,full,0,select,review,radial2,2522.8592226496376,2562.3206372886725,1.5641544436867383,0.0,Tilt the plane in a second direction. Roll and zoom alone are insufficient.
+SamsungGlossyBack,crop,512,centered,review,radial2,2522.8592226496376,2620.3116035396247,3.8627752200789622,256.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped. | Focal estimate changes by more than 5% across view splits."
+SamsungGlossyBack,crop,512,free,review,radial2+center,2522.8592226496376,2562.8109381860104,1.5835887780695668,25.379354083299955,Tilt the plane in a second direction. Roll and zoom alone are insufficient. | Focal estimate changes by more than 5% across view splits.
+SamsungGlossyBack,crop,512,select,review,radial2+center,2522.8592226496376,2514.3303021576794,0.3380656524703207,12.024390054172972,"Tilt the plane in a second direction. Roll and zoom alone are insufficient. | Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped. | Principal point changes by over 4% of image scale across splits."
+SamsungGlossyFront,full,0,centered,candidate,radial2,606.8285091592227,602.688492234132,0.682238369259669,0.0,
+SamsungGlossyFront,full,0,free,candidate,radial2+center,606.8285091592227,591.9098837674362,2.458458224458937,8.323106495056988,
+SamsungGlossyFront,full,0,select,candidate,radial2+center,606.8285091592227,591.9098837674362,2.458458224458937,8.323106495056988,
+SamsungGlossyFront,crop,128,centered,review,radial2,606.8285091592227,625.5714352816466,3.088669342248407,64.0,"Long tail of transfer errors. Check crop, stabilization and outliers. Try a free center if cropped."
+SamsungGlossyFront,crop,128,free,candidate,radial2+center,606.8285091592227,586.9490921868913,3.2759530365300105,9.055161251887753,
+SamsungGlossyFront,crop,128,select,candidate,radial2+center,606.8285091592227,586.9490921868913,3.2759530365300105,9.055161251887753,
+SonyTelescopic,full,0,centered,candidate,radial2,13097.03731105054,13332.569246428073,1.798360421397005,0.0,
+SonyTelescopic,full,0,free,candidate,radial2+center,13097.03731105054,13310.624450781097,1.6308050031310861,28.975060005890064,
+SonyTelescopic,full,0,select,candidate,radial2,13097.03731105054,13352.673990472897,1.951866466828056,0.0,
+SonyTelescopic,crop,1091,centered,review,radial2,13097.03731105054,12451.985830131749,4.925170980268446,545.5,Focal length near search boundary. | Focal estimate changes by more than 5% across view splits.
+SonyTelescopic,crop,1091,free,review,radial2+center,13097.03731105054,13249.965616172825,1.1676557185437142,234.6976286074278,Principal point is far from the image center. | Focal length near search boundary. | Focal estimate changes by more than 5% across view splits. | Principal point changes by over 4% of image scale across splits.
+SonyTelescopic,crop,1091,select,review,radial2+center,13097.03731105054,13336.664658512213,1.829630181014208,125.03591786315928,Focal length near search boundary. | Focal estimate changes by more than 5% across view splits. | Principal point changes by over 4% of image scale across splits.

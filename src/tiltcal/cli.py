@@ -15,8 +15,13 @@ from .report import save
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["work"]:
+        from .work_cli import main as work_main
+
+        return work_main(argv[1:])
     p = argparse.ArgumentParser(
-        description="Recover camera intrinsics from views of a textured flat surface."
+        description="Recover camera intrinsics from views of a textured flat surface. For ordinary scenes or multiple cameras, run tiltcal work --help."
     )
     p.add_argument("source", help="directory of stills, video file, or 'demo' for generated images")
     p.add_argument("--out", type=Path, default=Path("result"), help="new or empty output directory")

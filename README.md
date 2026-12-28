@@ -1,6 +1,6 @@
 # TiltCal
 
-[**Explore real fits**](https://sige0002.github.io/tiltcal/) · [日本語](README.ja.md) · [Benchmarks](bench/README.md) · [Method](METHOD.md)
+[**Work videos**](https://sige0002.github.io/tiltcal/work.html) · [**Crop test**](https://sige0002.github.io/tiltcal/crop.html) · [Book fits](https://sige0002.github.io/tiltcal/) · [日本語](README.ja.md) · [Benchmarks](bench/README.md) · [Method](METHOD.md)
 
 **Use a closed book as your calibration target.** Estimate focal length and radial distortion from overlapping photos, a video or a ROS bag. You only need a flat, richly textured surface and several different viewing angles. You can leave the ruler, checkerboard and GPU at home.
 
@@ -18,6 +18,30 @@ tiltcal demo --out demo
 ```
 
 Open `demo/report.html`. The demo renders 12 views of a flat poster through a simulated lens with a **685 px** focal length, then fits the camera from the images. Select **Open photo** with `demo/frames/view-02.png` to compare the raw and rectified views. The browser keeps images local.
+
+## Check a camera before using its intrinsics
+
+A crop can move the principal point. An intrinsics estimate can also look stable and still miss your working area by centimeters. `tiltcal work` compares camera models, refits subsets, suggests another capture and shows how far the estimated rays move at a depth you choose. It can compare a second recording or a reference ROS YAML.
+
+```bash
+tiltcal work demo --frames 16 --out check
+tiltcal work cover.mp4 --geometry plane --repeat take2.mp4 --out lens-check
+tiltcal work wrist.mp4 left.mp4 right.mp4 --depth-mm 500 --budget-mm 10 --out rig
+tiltcal work wrist.mp4 --compare camera.yaml --start 3 --duration 8 --out compare
+```
+
+Open `rig/report.html`. Each stream is independent. A candidate gets a provisional `candidate.yaml`. Warnings and refusals withhold YAML. Use `--strict` to return a nonzero exit code on any warning or refusal. Multi-camera extrinsics and synchronization are outside scope.
+
+[![Freiburg 3 example with a small refit spread and a larger reference discrepancy](docs/work-preview.png)](https://sige0002.github.io/tiltcal/work.html)
+
+| Situation | Measured outcome |
+| --- | --- |
+| Unknown crop, textured plane | On 15 [HomoTT Book camera IDs](https://sige0002.github.io/tiltcal/crop.html) with the left fifth removed, automatic selection freed the center in all 15. With matched features held fixed, median focal difference fell from 4.46% to 1.18%. A manual free center also gave 1.18%. |
+| Original book views | Fixing the center kept all 15 within 5%. Automatic selection kept 13 within 5%. A known camera model can help. |
+| Everyday wrist video | **Experimental.** On 12 evaluation DROID wrist recordings, the scene default returned 11 warnings and one refusal. Median focal difference was 8.25% among estimates. COLMAP SIMPLE_PINHOLE reached 6.48% across all 12. |
+| Fixed external camera | The scene solver declined all 24 evaluation views of moving arms. Use a separate capture with a tilted planar target. |
+
+The [57-input report](https://sige0002.github.io/tiltcal/work.html) opens on a case that passed internal 10 mm checks but differed from the reference by 11.54 mm at 500 mm. The displays measure sensitivity and disagreement. Verify independently before using a result. See the [work guide](WORK.md) and [full benchmark including failures and input-pipeline changes](bench/work/README.md).
 
 ## Capture a lens in about a dozen views
 

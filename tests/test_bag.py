@@ -1,5 +1,6 @@
 """Exercise actual serialization, timestamp selection and image decoding."""
 
+import json
 from pathlib import Path
 
 import cv2 as cv
@@ -7,6 +8,7 @@ import numpy as np
 import pytest
 
 from tiltcal.bag import frames
+from tiltcal.cli import main
 from tiltcal.demo import render
 
 
@@ -37,6 +39,7 @@ def test_bag_roundtrip(tmp_path, one):
             w.write(conn, stamp, serialize(msg, conn.msgtype))
 
         cam = connect("/left", "Image" if one else "CompressedImage")
+        side = connect("/side", "Image" if one else "CompressedImage")
         files = sorted(Path(source).glob("*.png"))
         start = 1700000000000000000
         for i, file in enumerate(files):
@@ -49,6 +52,10 @@ def test_bag_roundtrip(tmp_path, one):
             else:
                 msg = t[cam.msgtype](h, "png", np.frombuffer(file.read_bytes(), np.uint8))
             send(cam, ts + 15_000_000, msg)
+            if i == 0:
+                blank = msg.data.copy()
+            msg.data = blank
+            send(side, ts + 16_000_000, msg)
     chosen = list(frames(path, "/left", 5, start=0.1, duration=0.25))
     assert len(chosen) == 5
     for i, (ident, image) in enumerate(chosen, 2):
@@ -57,3 +64,28 @@ def test_bag_roundtrip(tmp_path, one):
     assert len(list(frames(path, "/left"))) == 12
     with pytest.raises(ValueError, match="Available"):
         list(frames(path, "/missing"))
+
+    out = tmp_path / "session"
+    assert (
+        main(
+            [
+                "work",
+                str(path),
+                "--image-topic",
+                "/left",
+                "--image-topic",
+                "/side",
+                "--geometry",
+                "plane",
+                "--out",
+                str(out),
+                "--strict",
+            ]
+        )
+        == 2
+    )
+    cameras = json.loads((out / "session.json").read_text())["cameras"]
+    assert [e["name"] for e in cameras] == ["/left", "/side"]
+    assert cameras[0]["result"]["params"][0] == pytest.approx(685.0, abs=4.0)
+    assert cameras[1]["result"]["status"] == "insufficient"
+    assert not list((out / "cam-02").glob("*.yaml"))

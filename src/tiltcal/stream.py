@@ -1,0 +1,106 @@
+"""One color-to-gray path for stills and videos, with a scene stability probe."""
+
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+
+from .diagnostics import _distances, rays
+from .frames import _EXT, _indices
+from .matches import inputs
+from .work import analyze as _fit
+
+
+def _stills(path, maximum):
+    # libpng's built-in grayscale conversion and cvtColor can differ by one
+    # count. Decode in color so a lossless export of a video uses the same pixels.
+    files = sorted(p for p in path.iterdir() if p.suffix.lower() in _EXT and p.is_file())
+    for i in _indices(len(files), maximum):
+        image = cv.imread(str(files[i]), cv.IMREAD_COLOR | cv.IMREAD_IGNORE_ORIENTATION)
+        if image is None:
+            raise ValueError(f"Unreadable image {files[i].name}")
+        yield files[i].name, cv.cvtColor(image, cv.COLOR_BGR2GRAY)
+
+
+def _probe(r, alternate):
+    """Flag unstable fits without replacing the original estimate."""
+    p = r["projection"]
+    flags = r["flags"]
+    r["quantization_check"] = dict(
+        status=alternate["status"],
+        params=alternate["params"],
+        model=alternate.get("model_name"),
+        flags=alternate["flags"],
+    )
+    if alternate["status"] != "candidate":
+        flags.append("Removing the lowest gray bit changed the fit to a warning or refusal.")
+    if alternate["params"] is None:
+        return
+    if (r["width"], r["height"], r["frames"]) != (
+        alternate["width"],
+        alternate["height"],
+        alternate["frames"],
+    ):
+        flags.append("Input changed between reads.")
+        return
+    df = float(np.max(abs(np.asarray(alternate["params"][:2]) / r["params"][:2] - 1)))
+    r["quantization_check"]["focal_change_pct"] = 100 * df
+    if df > 0.05:
+        flags.append("Focal length changes by over 5% after removing the lowest gray bit.")
+    size = (r["width"], r["height"])
+    try:
+        p["quantization"] = _distances(
+            rays(r["params"], size), [rays(alternate["params"], size)], p["depth_mm"]
+        )
+    except ValueError:
+        flags.append("Invalid ray grid after removing the lowest gray bit.")
+        return
+    if p["quantization"]["p90_mm"] > 0.06 * p["depth_mm"]:
+        flags.append("Ray geometry is sensitive to a one-level gray change.")
+    if p["budget_mm"] is not None and p["quantization"]["max_mm"] > p["budget_mm"]:
+        flags.append("Grid maximum exceeds the requested budget (quantization).")
+
+
+def analyze(
+    source,
+    *,
+    frames=32,
+    geometry="scene",
+    depth_mm=500.0,
+    budget_mm=None,
+    reference=None,
+    start=0.0,
+    duration=None,
+    topic=None,
+):
+    """Return a diagnostic record in native pixel coordinates.
+
+    Sources may be folders, videos, bag paths with a topic, or iterables
+    of (label, grayscale uint8 array). File-backed scene candidates get a
+    second pass with the least significant gray bit removed. A reference
+    only enters after fitting.
+    """
+    file_input = isinstance(source, (str, Path))
+
+    def read():
+        if file_input and not topic and not start and duration is None and Path(source).is_dir():
+            return _stills(Path(source), frames)
+        return inputs(source, frames, start, duration, topic)
+
+    def fit(images, reference=None):
+        return _fit(
+            images,
+            frames=frames,
+            geometry=geometry,
+            depth_mm=depth_mm,
+            budget_mm=budget_mm,
+            reference=reference,
+        )
+
+    result = fit(read(), reference)
+    if result.get("geometry") == "scene" and result["status"] == "candidate" and file_input:
+        alternate = fit(((label, image & 254) for label, image in read()))
+        _probe(result, alternate)
+        if result["flags"]:
+            result["status"] = "review"
+    return result

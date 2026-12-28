@@ -1,0 +1,6 @@
+sequence,split,profile,source_frames,selected_frames,span_s,median_spacing_s,max_spacing_s,matched_poses,adjacent_pose_pairs,median_step_m,median_step_deg
+freiburg1_desk,development,freiburg1,613,32,20.4043,0.6679,0.6684,32,31,0.2752,14.6625
+freiburg2_desk,test,freiburg2,2965,32,98.8223,3.2001,3.2016,23,19,0.5563,14.7467
+freiburg2_desk_with_person,test,freiburg2,4067,32,141.639,4.3683,10.4466,28,24,0.4647,19.648
+freiburg3_long_office_household,test,freiburg3,2585,32,87.1398,2.8159,2.854,31,30,0.691,23.3552
+freiburg3_sitting_halfsphere,test,freiburg3,1110,32,37.2943,1.2043,1.2399,31,30,0.2175,15.8046

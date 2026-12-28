@@ -26,3 +26,7 @@ jobs:
       - run: tiltcal demo --out demo
       - run: test -s demo/report.html && test -s demo/result.json
       - run: python bench/summary.py
+      - run: tiltcal work demo --frames 16 --out demo-work
+      - run: test -s demo-work/report.html && test -s demo-work/session.json
+      - run: sha256sum -c bench/work/frozen.sha256
+      - run: python bench/work/summary.py

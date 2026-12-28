@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiltcal"
-version = "0.1.0"
-description = "Estimate camera intrinsics from a textured plane of unknown size"
+version = "0.2.0"
+description = "Estimate camera intrinsics from RGB motion and inspect sensitivity in millimeters"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -15,7 +15,7 @@ keywords = ["calibration", "camera", "intrinsics", "robotics"]
 
 [project.urls]
 Repository = "https://github.com/sige0002/tiltcal"
-Demo = "https://sige0002.github.io/tiltcal/"
+Demo = "https://sige0002.github.io/tiltcal/work.html"
 
 [project.optional-dependencies]
 bag = ["rosbags>=0.11,<0.12"]
@@ -25,7 +25,7 @@ test = ["pytest>=8", "ruff==0.17.8"]
 tiltcal = "tiltcal.cli:main"
 
 [tool.setuptools.package-data]
-tiltcal = ["report.html"]
+tiltcal = ["report.html", "work.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

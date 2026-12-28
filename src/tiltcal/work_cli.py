@@ -1,0 +1,134 @@
+"""Analyze moving cameras and diagnose stationary controls."""
+
+import argparse
+import sys
+from pathlib import Path
+
+import cv2 as cv
+
+from .export import camera_info
+from .session import analyze_many, save_session
+
+
+def _sources(args):
+    paths = args.inputs
+    if args.repeat:
+        if len(paths) != 1 or args.image_topic or paths == ["demo"] or args.compare:
+            raise ValueError("Use --repeat with one source and a separate capture of the same lens")
+        if Path(paths[0]).resolve() == args.repeat.resolve() or (
+            Path(paths[0]).exists() and args.repeat.exists() and args.repeat.samefile(paths[0])
+        ):
+            raise ValueError("Supply a second recording for --repeat")
+        paths = [paths[0], str(args.repeat)]
+    if args.image_topic:
+        if len(paths) != 1 or len(set(args.image_topic)) != len(args.image_topic):
+            raise ValueError("Select one bag and distinct --image-topic values")
+        return dict.fromkeys(args.image_topic, paths[0]), {t: t for t in args.image_topic}
+    if paths == ["demo"]:
+        from .work_demo import sequence
+
+        if args.compare or args.start or args.duration or args.geometry == "plane":
+            raise ValueError(
+                "Use demo with scene or auto, without a time range or external reference"
+            )
+        return {
+            "Orbit · simulated": sequence(args.frames),
+            "Fixed · simulated": sequence(args.frames, fixed=True),
+        }, {}
+    return {f"{i:02d} · {Path(path).name or 'images'}": path for i, path in enumerate(paths, 1)}, {}
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(
+        prog="tiltcal work",
+        description="Estimate each camera independently from RGB motion, then inspect the results offline.",
+    )
+    p.add_argument("inputs", nargs="+", help="videos, folders of stills, one ROS bag or demo")
+    p.add_argument("--out", type=Path, default=Path("result"), help="empty output folder")
+    p.add_argument(
+        "--geometry",
+        choices=("scene", "plane", "auto"),
+        default="scene",
+        help="scene for moving cameras, plane for one tilted surface, auto to try both",
+    )
+    p.add_argument("--frames", type=int, default=32, help="uniformly sample 8–80 frames per input")
+    p.add_argument(
+        "--image-topic", action="append", help="repeat to read multiple topics from one ROS bag"
+    )
+    p.add_argument(
+        "--start",
+        type=float,
+        default=0.0,
+        help="seconds from video start or first image on each topic",
+    )
+    p.add_argument("--duration", type=float, help="seconds of video or bag time to sample")
+    p.add_argument(
+        "--depth-mm", type=float, default=500.0, help="optical depth Z for XY comparisons"
+    )
+    p.add_argument("--budget-mm", type=float, help="flag any available grid exceeding this maximum")
+    p.add_argument("--compare", type=Path, help="one ROS camera_info YAML for post-fit comparison")
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="return 2 if any camera needs review or lacks evidence",
+    )
+    p.add_argument(
+        "--repeat",
+        type=Path,
+        help="compare a second recording with the same lens, resolution and crop",
+    )
+    args = p.parse_args(argv)
+    cv.setNumThreads(2)
+    try:
+        if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
+            raise ValueError("Choose an empty --out folder")
+        sources, topics = _sources(args)
+        session = analyze_many(
+            sources,
+            topics=topics,
+            repeat=args.repeat is not None,
+            frames=args.frames,
+            geometry=args.geometry,
+            depth_mm=args.depth_mm,
+            budget_mm=args.budget_mm,
+            reference=args.compare,
+            start=args.start,
+            duration=args.duration,
+        )
+        if args.inputs == ["demo"] and not topics:
+            from .diagnostics import check_projection
+            from .work_demo import SIZE, TRUTH
+
+            truth = camera_info({"width": SIZE[0], "height": SIZE[1], "params": TRUTH})
+            r = session["cameras"][0]["result"]
+            if r["params"]:
+                r["simulation_truth"] = TRUTH
+                r["projection"], flags = check_projection(
+                    r, depth_mm=args.depth_mm, budget_mm=args.budget_mm, reference=truth
+                )
+                r["flags"] = list(dict.fromkeys(r["flags"] + flags))
+                if r["flags"]:
+                    r["status"] = "review"
+        save_session(session, args.out)
+        statuses = set()
+        for i, entry in enumerate(session["cameras"], 1):
+            r = entry["result"]
+            statuses.add(r["status"])
+            print(f"cam-{i:02d}  {entry['name']}  {r['status']}")
+            if r["params"]:
+                print("  fx fy cx cy k1 k2  " + "  ".join(f"{v:.5f}" for v in r["params"]))
+                for metric in ("refits", "models", "split", "quantization", "repeat", "reference"):
+                    grid = r["projection"].get(metric)
+                    if grid:
+                        print(
+                            f"  {metric}  max {grid['max_mm']:.2f} mm at Z = {args.depth_mm:g} mm"
+                        )
+            for flag in r["flags"]:
+                print(f"  {flag}")
+        print(args.out / "report.html")
+        if "error" in statuses:
+            return 1
+        return 2 if args.strict and statuses != {"candidate"} else 0
+    except (OSError, ValueError) as exc:
+        print(f"tiltcal work: {exc}", file=sys.stderr)
+        return 1

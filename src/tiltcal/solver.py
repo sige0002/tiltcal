@@ -214,7 +214,7 @@ def _refine(c, v, a, b, m, s, square, centered, pinhole, iterations=32):
     return c, v, e
 
 
-def fit(matches, size, *, square=True, centered=True, pinhole=False, stability=True):
+def fit(matches, size, *, square=True, centered=True, pinhole=False, stability=True, _holdout=None):
     """Fit shared intrinsics from [(N_i×2 reference pixels, N_i×2 view pixels)]."""
     w, h = size
     if len(matches) < 4:
@@ -304,6 +304,12 @@ def fit(matches, size, *, square=True, centered=True, pinhole=False, stability=T
             flags.append("Focal estimate changes by more than 5% across view splits.")
         if np.max(np.abs(np.array(estimates)[:, 2:4] - out[2:4])) > 0.04 * s:
             flags.append("Principal point changes by over 4% of image scale across splits.")
+    if _holdout is not None:
+        residuals = []
+        for idx, (src, dst) in enumerate(_holdout):
+            predicted = _predict(c, v[idx : idx + 1], ((src - center) / s)[None])[0] * s + center
+            residuals.extend(np.linalg.norm(predicted - dst, axis=1))
+        return np.asarray(residuals), params(c)
     return dict(
         width=w,
         height=h,

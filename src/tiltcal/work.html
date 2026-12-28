@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>TiltCal • Camera checks</title>
+<style>
+:root {color-scheme:light;--paper:#f3f5f2;--ink:#192e3a;--muted:#516773;--line:#d7e1df;--teal:#00675f;--mint:#9cf5d2;--warn:#8e3a0d;--mono:ui-monospace,'SFMono-Regular',Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:15px/1.5 system-ui,sans-serif;color:var(--ink)}
+header{background:#132b37;color:#fcfefb}
+main,header>div,footer{width:min(1160px,93%);margin:auto}
+header>div,.line,.tabs,.readout,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{padding:17px 0}
+.logo{font-weight:750;font-size:23px;letter-spacing:-1px}
+header small{color:#c0d7db}
+.spacer{flex:1}
+button,select,input,.open{font:inherit;color:inherit;border-radius:7px;border:1px solid #bccacb;background:white;padding:8px 11px;max-width:100%}
+button,select,.open{cursor:pointer}
+button:hover,.open:hover{border-color:#00766f;background:#eef9f4}
+.open{background:var(--mint);color:#143039;border:1px solid transparent;font-size:14px;font-weight:650;position:relative}
+.open input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.open:focus-within,:focus-visible{outline:3px solid #f59741;outline-offset:3px}
+main{padding:25px 0}
+nav{gap:9px}
+nav select{flex:1;min-width:0;max-width:550px;font-weight:600}
+nav button{line-height:1.5;padding:8px 13px}
+small,.muted,footer{font-size:13px;color:var(--muted)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,35px);font-weight:690;letter-spacing:-.035em;line-height:1.23;overflow-wrap:anywhere}
+h2{font-size:18px;font-weight:670;letter-spacing:-.018em}
+.label{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.11em;color:var(--muted)}
+#headline{margin:22px 0 6px}
+#status{padding:5px 11px;border-radius:5px;font-size:13px;font-weight:700;background:#e0e6ed;color:#34485e}
+#status.candidate{color:#015c46;background:#bcf0d8}
+#status.review,#status.error{color:#802e0c;background:#ffe3c5}
+.layout{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(315px,1fr);gap:18px;align-items:start;margin-top:20px}
+.layout>*,.stack>*{min-width:0}
+.stack{display:grid;gap:15px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:21px;box-shadow:0 2px 5px #172f3903}
+.banner{border-left:4px solid #ce782b;background:#fff6e9}
+.next{border-left:4px solid var(--teal)}
+ul{padding-left:18px;margin:8px 0 0}
+li+li{margin-top:6px}
+li{overflow-wrap:anywhere}
+.tabs{gap:6px;margin:14px 0}
+.tabs button{padding:6px 10px;font-size:13px;font-weight:550}
+.tabs button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+#caption{font-size:14px;min-height:40px}
+.readout{gap:24px;padding:14px 0 12px}
+.readout b{font:600 clamp(18px,2.2vw,26px) var(--mono);display:block;margin-top:5px;letter-spacing:-1px}
+#map,#coverage{display:grid;gap:3px;grid-template-columns:repeat(9,1fr);margin:7px 0 10px}
+#coverage{grid-template-columns:repeat(4,1fr);margin:14px 0}
+.tile{display:grid;place-items:center;aspect-ratio:1.45;font:500 clamp(11px,1.15vw,14px) var(--mono);border-radius:4px;letter-spacing:-.03em;min-width:0;padding:2px}
+#coverage .tile{aspect-ratio:3}
+.tile.peak{box-shadow:inset 0 0 0 2px #242e42,inset 0 0 0 3px #fff}
+.tile.over{background-image:linear-gradient(-45deg,#f95109 7px,transparent 7px)}
+.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:13px;margin-top:12px;font-size:13px}
+.ctrl label{display:flex;align-items:center;gap:6px}
+.ctrl input{width:92px;font:14px var(--mono);padding:8px}
+#gate{margin-top:10px;color:var(--teal);font-weight:600;font-size:14px}
+#gate.warn{color:var(--warn)}
+.params{display:grid;grid-template-columns:repeat(2,1fr);gap:7px 18px;margin:13px 0}
+.params>div{display:flex;justify-content:space-between;align-items:baseline;gap:7px;border-bottom:1px solid var(--line);padding:5px 0}
+.params b{font:600 15px var(--mono)}
+#fitnote{margin-top:12px}
+.wide{margin-top:18px}
+.scroll{overflow:auto;margin:12px 0}
+table{width:100%;border-collapse:collapse;text-align:right;font:13px var(--mono);white-space:nowrap}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line)}
+th{text-transform:uppercase;letter-spacing:.025em;color:var(--muted);font-size:11px}
+th:first-child,td:first-child{text-align:left}
+tbody tr:first-child{color:var(--teal);background:#edf8f3;font-weight:bold}
+footer{padding:0 0 29px}
+#err{color:var(--warn);margin-top:8px}
+#empty{margin-top:20px}
+[hidden]{display:none!important}
+@media(max-width:830px){.layout{grid-template-columns:1fr}.card{padding:17px}.tile{font-size:clamp(10px,2vw,14px)}header small{display:none}}
+@media(max-width:510px){body{font-size:14px}.card{padding:14px}nav .label{display:none}#map{gap:2px}.tile{font-size:clamp(8px,2.45vw,11px);aspect-ratio:1.10;letter-spacing:-.06em}.readout{gap:14px}.readout b{font-size:17px}.line{gap:8px}.params b{font-size:13px}.tabs button{font-size:12px;padding:5px 8px}.ctrl{gap:7px}.ctrl input{width:76px}#pager{display:none}}
+</style>
+</head>
+<body>
+<header><div>
+<svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+<circle cx="17" cy="17" r="14" stroke="#9cf5d2" stroke-width="2"/><ellipse cx="17" cy="17" rx="14" ry="6" transform="rotate(-38 17 17)" stroke="#9cf5d2" stroke-width="2"/><circle cx="17" cy="17" r="3" fill="white"/>
+</svg>
+<a class="logo" style="color:inherit;text-decoration:none" href="https://github.com/sige0002/tiltcal" rel="noreferrer">TiltCal</a><small>Camera checks&nbsp; / &nbsp;RGB</small><div class="spacer"></div>
+<label class="open">Open local JSON<input type="file" accept=".json,application/json" id="file"></label>
+</div></header>
+<main>
+<nav aria-label="Cameras"><label for="camera" class="label">Source</label><select id="camera"></select><button id="prev" aria-label="Previous input">←</button><button id="next" aria-label="Next input">→</button><small id="pager"></small></nav>
+<p id="err" role="alert"></p>
+<div id="headline" class="line"><h1 id="name"></h1><div id="status"></div></div>
+<p id="meta" class="muted"></p><p id="benchmark" style="font-size:14px;color:#774214;margin-top:6px"></p>
+<div class="layout" id="panels">
+<section class="card" id="rays">
+<div class="line"><h2>Ray disagreement</h2><div class="spacer"></div><span class="label">XY · millimeters</span></div>
+<div class="tabs" id="tabs"></div>
+<p class="muted" id="caption"></p>
+<div class="readout" id="stats"></div>
+<div id="map" role="group" aria-label="Disagreement across the image"></div>
+<p class="muted">Central 80% of each axis, viewed from the camera. The outline marks the largest shift. Orange corners exceed the display budget.</p>
+<div class="ctrl">
+<label>Depth Z (mm) <input id="depth" type="number" min="0.01" step="any"></label>
+<label>Budget (mm) <input id="budget" type="number" min="0.01" step="any" placeholder="none"></label>
+</div>
+<p id="gate" aria-live="polite"></p>
+<small>Changing these values only rescales this view. The recorded decision stays fixed.</small>
+</section>
+<div class="stack" id="right">
+<section class="card" id="numbers"><div class="line"><h2>Intrinsics</h2><div class="spacer"></div><span id="lens" class="label"></span></div>
+<div id="params" class="params"></div>
+<p class="muted" id="fitnote"></p></section>
+<section class="card banner" id="alerts"><h2>Why it needs attention</h2><ul id="flags"></ul></section>
+<section class="card next"><h2>Next capture</h2><ul id="guidance"></ul></section>
+<section class="card" id="sensor"><h2>Image coverage</h2><div id="coverage"></div><p class="muted">Number of views with at least two matched points in each region. Pale cells need more observations.</p></section>
+</div></div>
+<section class="card wide" id="rank"><h2>Camera model comparison</h2>
+<p class="muted" id="ranknote"></p><div class="scroll"><table>
+<thead><tr><th>Model</th><th>Score ↓</th><th>Median px</th><th>fx</th><th>fy</th><th>cx</th><th>cy</th><th>k1</th><th>k2</th></tr></thead>
+<tbody id="models"></tbody></table></div>
+<p class="muted">The lowest score wins. The table shows fits before adding the reserved tracks back. All matches were filtered geometrically before splitting. Treat this as an internal comparison. A small residual can coexist with a large calibration error.</p></section>
+</main>
+<footer>Each camera is fit independently. All distances assume an exact optical depth and exclude pose, depth and robot errors. A candidate still needs independent verification. Files open locally in this browser.</footer>
+<script type="application/json" id="data">__SESSION_DATA__</script>
+<script>
+"use strict";
+const $ = id=>document.getElementById(id);
+const node=(tag,text)=>{const e=document.createElement(tag); if(text!==undefined)e.textContent=text;return e};
+const txt=(id,v)=>$(id).textContent=v;
+const show=(id,v)=>$(id).hidden=!v;
+const fmt=(x,n=2)=>Number.isFinite(x)?x.toFixed(n):'—';
+const description={
+ refits:['Refits','Maximum change from the full fit when dropping groups of views. A small spread can hide a shared bias.'],
+ reference:['Reference','Difference from independently supplied camera parameters. These were withheld from the estimator.'],
+ repeat:['Repeat','Difference between two independent fits of the same lens. Check for changes in focus, resolution and cropping.'],
+ models:['Models','Maximum difference between the winning model and alternatives within 0.03 score, using the same training tracks.'],
+ split:['Tracks','Difference between the selected model on training tracks and its refit on all tracks.'],
+ quantization:['Gray levels','Change after clearing the lowest bit of every gray value. Each input pixel changes by at most one level.']
+};
+let cameras=[],active=0,metric='',result={};
+function tile(value,max,unit,over,peak,places){
+ const cell=node('span',places===0?value:(value>=100?Math.round(value):fmt(value,1)));
+ const u=max>0?Math.pow(Math.min(1,value/max),.86):0;
+ cell.className='tile'+(over?' over':'')+(peak?' peak':'');
+ cell.style.backgroundColor='hsl('+(163+39*u)+' '+(52+12*u)+'% '+(96-72*u)+'%)';
+ if(u>.72)cell.style.color='white';
+ cell.title=fmt(value,places)+' '+unit;
+ return cell;
+}
+function plot(){
+ const grid=result.projection[metric],z=$('depth').valueAsNumber,b=$('budget').valueAsNumber;
+ const invalid=!(z>0) || $('budget').validity.badInput || ($('budget').value!=='' && !(b>0));
+ $('map').replaceChildren();$('stats').replaceChildren();
+ if(invalid){txt('gate','Enter positive millimeters or leave the budget empty.');return}
+ const scale=z/result.projection.depth_mm;
+ const max=scale*grid.max_mm;
+ for(const [label,key] of [['Median','median_mm'],['90th pct','p90_mm'],['Maximum','max_mm']]){
+   const box=node('div');const tag=node('div',label);tag.className='label';
+   box.append(tag,node('b',fmt(scale*grid[key])));$('stats').append(box);
+ }
+ let count=0;
+ for(const v of grid.grid_mm.flat()){
+   if(scale*v>b)count++;
+   $('map').append(tile(v*scale,max,'mm',v*scale>b,v===grid.max_mm,3));
+ }
+ txt('gate',Number.isFinite(b)?(count+' / 63 points over '+b+' mm in this view'):'Set a budget to mark large shifts.');
+ $('gate').className=count?'warn':'';
+}
+function tab(key){
+ metric=key;
+ for(const btn of $('tabs').children)btn.setAttribute('aria-pressed',String(btn.dataset.key===key));
+ let message=description[key][1];
+ if(key==='refits')message=result.sensitivity.length+' refits. '+message;
+ if(key==='repeat')message+=' Other recording · '+result.repeat_name;
+ txt('caption',message);
+ plot();
+}
+function list(id,values){$(id).replaceChildren(...values.map(v=>node('li',v)))}
+function select(i){
+ active=(i+cameras.length)%cameras.length;
+ $('camera').selectedIndex=active;
+ const entry=cameras[active];
+ result=entry.result;
+ const r=result, p=r.projection, evidence=r.evidence||{}, fit=Boolean(r.params);
+ txt('pager',(active+1)+' / '+cameras.length);
+ txt('name',entry.name);txt('status',({candidate:'Candidate · verify',review:'Review',insufficient:'Insufficient motion or overlap',error:'Input error'})[r.status]||r.status);
+ $('status').className=r.status;
+ const parts=[r.geometry,r.width?r.width+' × '+r.height:null,r.frames.length+' sampled'];
+ if(evidence.participating_frames)parts.push(evidence.participating_frames+' used');
+ if(evidence.compared_pairs)parts.push(evidence.stationary_pairs+' / '+evidence.compared_pairs+' pairs stationary');
+ if(entry.note)parts.push(entry.note);
+ txt('meta',parts.filter(Boolean).join('   ·   '));
+ txt('benchmark',entry.benchmark||'');
+ show('numbers',fit);show('rank',fit);show('sensor',fit);show('alerts',r.flags.length);
+ list('flags',r.flags);list('guidance',r.guidance);
+ const keys=Object.keys(description).filter(k=>p&&p[k]);
+ show('rays',keys.length);
+ $('right').style.gridColumn=keys.length?'auto':'1/-1';
+ if(!fit)return;
+ txt('lens',r.model_name);
+ $('params').replaceChildren();
+ r.params.forEach((value,index)=>{
+    const box=node('div');box.append(node('small',['fx','fy','cx','cy','k1','k2'][index]),node('b',fmt(value,index>3?5:2)));
+    $('params').append(box);
+ });
+ const label=r.geometry==='scene'?'Sampson':'transfer';
+ txt('fitnote',fmt(r.median_px,3)+' px median '+label+' error. '+(Number.isFinite(p.max_focal_change_pct)?'Largest focal change on refits '+fmt(p.max_focal_change_pct)+'%.':'Refit spread unavailable.'));
+ $('coverage').replaceChildren(...r.coverage.flat().map(v=>tile(v,Math.max(...r.coverage.flat()),'views',false,false,0)));
+ $('models').replaceChildren();txt('ranknote',r.candidates[0].heldout_count+' reserved matches. The score includes a penalty for extra parameters.');
+ for(const item of r.candidates){
+   const row=node('tr');
+   for(const x of [item.name,fmt(item.score,4),fmt(item.heldout_median_px,3),...item.params.map((x,j)=>fmt(x,j>3?5:2))])row.append(node('td',x));
+   $('models').append(row);
+ }
+ if(!keys.length)return;
+ $('depth').value=p.depth_mm;$('budget').value=p.budget_mm??'';
+ $('tabs').replaceChildren();
+ for(const key of keys){
+   const button=node('button',description[key][0]);button.dataset.key=key;
+   button.onclick=()=>tab(key);$('tabs').append(button);
+ }
+ tab(keys.includes(metric)?metric:keys[0]);
+}
+function openData(data,label){
+ const rows=data.schema==='tiltcal.work.v1'?[{name:label,result:data}]:data.cameras;
+ if(!Array.isArray(rows)||!rows.length||!rows.every(e=>e.result?.schema==='tiltcal.work.v1'&&Array.isArray(e.result.frames)&&Array.isArray(e.result.flags)&&Array.isArray(e.result.guidance)))throw new Error('Unsupported JSON');
+ cameras=rows;
+ $('camera').replaceChildren(...rows.map((e,i)=>new Option(e.name+' · '+e.result.status,i)));
+ $('prev').disabled=$('next').disabled=rows.length<2;
+ metric='';select(0);
+}
+$('camera').onchange=e=>select(e.target.selectedIndex);
+$('prev').onclick=()=>select(active-1);$('next').onclick=()=>select(active+1);
+$('depth').oninput=$('budget').oninput=plot;
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const previous=cameras;
+ try{openData(JSON.parse(await f.text()),f.name);txt('err','')}
+ catch{openData({cameras:previous});txt('err','Choose a TiltCal work session.json or camera result.json.')}
+ e.target.value='';
+};
+openData(JSON.parse($('data').textContent));
+</script>
+</body>
+</html>

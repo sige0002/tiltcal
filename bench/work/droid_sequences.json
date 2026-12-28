@@ -1,0 +1,418 @@
+[
+  {
+    "lab": "AUTOLab",
+    "group": "dev",
+    "success_index": 0,
+    "uuid": "AUTOLab+5d05c5aa+2023-07-07-09h-42m-23s",
+    "metadata": "robotics/droid_raw/1.0.1/AUTOLab/success/2023-07-07/Fri_Jul__7_09:42:23_2023/metadata_AUTOLab+5d05c5aa+2023-07-07-09h-42m-23s.json",
+    "frames": 471,
+    "trajectory_sha256": "d292db4426cb2ea3f3b80b992fa2dfadae792e3f57b378ad9291ce82dfc10b7a",
+    "cameras": {
+      "wrist": {
+        "serial": "18026681",
+        "width": 1280,
+        "height": 720,
+        "sha256": "7a5921285966c05af00298cce1341d1ca121a3098456053e1712611176f0ea36",
+        "stereo_sha256": "d9f1068ec31fbd2f462d4a3ce643d0d73f5ba102a91e17f5f2b0a62667e60af8"
+      },
+      "ext1": {
+        "serial": "22008760",
+        "width": 1280,
+        "height": 720,
+        "sha256": "4a7a4811fea122aa4f568fc3fc6f1243ab75dd7d6dc1a281642c5c25768d26d6",
+        "stereo_sha256": "68b717eb8988fc2cab604b36205ef786f94303045321b053539b1f06f0f52b54"
+      },
+      "ext2": {
+        "serial": "24400334",
+        "width": 1280,
+        "height": 720,
+        "sha256": "574476857831338a673c5a63051b94fd016f7756709a3d485f4b355cfcdc5190",
+        "stereo_sha256": "c1204bc99b65ab407a76fb4d6590b2367921ddef23e67696b5636a4c623ecf11"
+      }
+    }
+  },
+  {
+    "lab": "CLVR",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "CLVR+236539bc+2023-05-09-01h-17m-11s",
+    "metadata": "robotics/droid_raw/1.0.1/CLVR/success/2023-05-09/Tue_May__9_01:17:11_2023/metadata_CLVR+236539bc+2023-05-09-01h-17m-11s.json",
+    "frames": 172,
+    "trajectory_sha256": "ca0fcb5202a4e42677e137269d8a3bd90b9c0a12c3237a25555cada41e01010f",
+    "cameras": {
+      "wrist": {
+        "serial": "16787047",
+        "width": 1280,
+        "height": 720,
+        "sha256": "a100c5e75f6cf7617a73fe8851aed32244b2b081c8fcb36c7cfa40493daaed37",
+        "stereo_sha256": "bc37dc8e7c9296fc2104a90eba4cd6475b6a7f2d844063d7cb2614aedf4689b5"
+      },
+      "ext1": {
+        "serial": "20103212",
+        "width": 1280,
+        "height": 720,
+        "sha256": "c4da94b8d3293eb49a4700874d38bd720f0440ab81d8593877e40d8aab208c0d",
+        "stereo_sha256": "03d8413529144ffaf48e6716ca20499f144cbf5898ba4042e6d8004ae3c67889"
+      },
+      "ext2": {
+        "serial": "20655732",
+        "width": 1280,
+        "height": 720,
+        "sha256": "33036aa27f5cf2d899adde785876d02137416db120be8b3b14209e3927482d94",
+        "stereo_sha256": "457f73d93d80d3e9ce414b27905cefc91063300c3574b487e48b78c1110585cc"
+      }
+    }
+  },
+  {
+    "lab": "GuptaLab",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "GuptaLab+553d1bd5+2023-04-20-12h-41m-59s",
+    "metadata": "robotics/droid_raw/1.0.1/GuptaLab/success/2023-04-20/Thu_Apr_20_12:41:59_2023/metadata_GuptaLab+553d1bd5+2023-04-20-12h-41m-59s.json",
+    "frames": 210,
+    "trajectory_sha256": "35f84b8f5818fe0f732fdf5f7c030572c5a1afbacbd702faee79b038d1807a0b",
+    "cameras": {
+      "wrist": {
+        "serial": "16291792",
+        "width": 1280,
+        "height": 720,
+        "sha256": "380a54675f0cb2d084fd95b07ef1e22a493b801a1f86f078672d7d2afb76d98c",
+        "stereo_sha256": "9e347dcb99818aa6a581075cd42aa6c23e154b5cc1d7573539a6713881f24094"
+      },
+      "ext1": {
+        "serial": "22246076",
+        "width": 1280,
+        "height": 720,
+        "sha256": "64e8605d50d0e96472fa2c2ee141fb62e238412d6b2b57c7b229b2d49533ed9b",
+        "stereo_sha256": "d5c2457819cc98e656ee5582298ac197924f9f2179efb9e3f1b5e4f8795179de"
+      },
+      "ext2": {
+        "serial": "26638268",
+        "width": 1280,
+        "height": 720,
+        "sha256": "41fdb3c13f6d8130e1b4af1b3faa6359c0f108dcb27fbcfccb31948a98bc2dbe",
+        "stereo_sha256": "273b19558e9a2641e3c82546a959c143b558bae6714f01201d091496350bb421"
+      }
+    }
+  },
+  {
+    "lab": "ILIAD",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "ILIAD+j807b3f8+2023-04-19-16h-19m-43s",
+    "metadata": "robotics/droid_raw/1.0.1/ILIAD/success/2023-04-19/Wed_Apr_19_16:19:43_2023/metadata_ILIAD+j807b3f8+2023-04-19-16h-19m-43s.json",
+    "frames": 279,
+    "trajectory_sha256": "ceab3a977813d3145f1850ae7a7929036a2d5db2cb08beccf2b7cb73303d323c",
+    "cameras": {
+      "wrist": {
+        "serial": "17368348",
+        "width": 1280,
+        "height": 720,
+        "sha256": "4866b5c520b83a472692338a2296aa5a615c1925b68d6cef81be6134fb0b613d",
+        "stereo_sha256": "0a3888aeb87848adf9a0130dd8096fe11cd0168aec389ad580907c5f8ab2702c"
+      },
+      "ext1": {
+        "serial": "23897859",
+        "width": 1280,
+        "height": 720,
+        "sha256": "b80eac5fb94374a09a558ae06350ced52742e05645cbba1021201a39db4c1648",
+        "stereo_sha256": "9cd18dca9f3b2538ddbc37e724784ef51279e30c0ccfdfb921b201a0fbd8c4df"
+      },
+      "ext2": {
+        "serial": "27904255",
+        "width": 1280,
+        "height": 720,
+        "sha256": "015b96a51216e5a75fb313018e483a78681b3668926018dddadf75be7bf473a1",
+        "stereo_sha256": "b988fc91e602706ab182d7d386c7c7c55c5ecf90693416f8f5707d6682cd5540"
+      }
+    }
+  },
+  {
+    "lab": "IPRL",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "IPRL+ef107c48+2023-02-28-20h-25m-47s",
+    "metadata": "robotics/droid_raw/1.0.1/IPRL/success/2023-02-28/Tue_Feb_28_20:25:47_2023/metadata_IPRL+ef107c48+2023-02-28-20h-25m-47s.json",
+    "frames": 196,
+    "trajectory_sha256": "75c371db360e8bd40264f1b812be48bfb999a2b6f742f2c215ff606067108c95",
+    "cameras": {
+      "wrist": {
+        "serial": "19824535",
+        "width": 672,
+        "height": 376,
+        "sha256": "b011b6fb2fb321d21749d6b5b0c1f64571f21593bebdc9491b69a21c0c7d5cdb",
+        "stereo_sha256": null
+      },
+      "ext1": {
+        "serial": "23404442",
+        "width": 1280,
+        "height": 720,
+        "sha256": "b0836ce9f7d64ddc52ecd94283560d1dee089dbf972d13ee25e1f356251280dc",
+        "stereo_sha256": null
+      },
+      "ext2": {
+        "serial": "29838012",
+        "width": 1280,
+        "height": 720,
+        "sha256": "b019c7fa19654750aed21a1056923750a6e52b14e1d5184ef97921bb1aa0f5e7",
+        "stereo_sha256": null
+      }
+    }
+  },
+  {
+    "lab": "IRIS",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "IRIS+ef107c48+2023-03-02-14h-57m-27s",
+    "metadata": "robotics/droid_raw/1.0.1/IRIS/success/2023-03-02/Thu_Mar__2_14_57_27_2023/metadata_IRIS+ef107c48+2023-03-02-14h-57m-27s.json",
+    "frames": 97,
+    "trajectory_sha256": "02ae914433c15c714cf57fec0921b39af29b70f21a410d3762648c04d4cd552e",
+    "cameras": {
+      "wrist": {
+        "serial": "19824535",
+        "width": 672,
+        "height": 376,
+        "sha256": "1ed6c1c6cb75c05c25aa8849c878b5b56a765b6bb4c9f639e7eafebfaf247652",
+        "stereo_sha256": "52aaf242b046a6abfeef7cf634b52fa6a0d0f6b6e42ea878509db141fa9c3392"
+      },
+      "ext1": {
+        "serial": "23404442",
+        "width": 1280,
+        "height": 720,
+        "sha256": "ed0b91b00958a99660918837c743f18ecb901e39e3e2154f25a5f2bb36b1cb25",
+        "stereo_sha256": "2fe838d65b5732c13de2ae9b973ae8766c3d12153e40d02276aaf04784bd68bd"
+      },
+      "ext2": {
+        "serial": "29838012",
+        "width": 1280,
+        "height": 720,
+        "sha256": "9741dcfe2fb92a83c3f0266897a901745bd745e6da3143fec5264221a453bb54",
+        "stereo_sha256": "746f40f8571014a92ca9ee382ac4a35712501803698f25c70a192eaa472170d4"
+      }
+    }
+  },
+  {
+    "lab": "PennPAL",
+    "group": "test",
+    "success_index": 3,
+    "uuid": "PennPAL+06b0ffa5+2023-04-27-22h-24m-23s",
+    "metadata": "robotics/droid_raw/1.0.1/PennPAL/success/2023-04-27/Thu_Apr_27_22:24:23_2023/metadata_PennPAL+06b0ffa5+2023-04-27-22h-24m-23s.json",
+    "frames": 137,
+    "trajectory_sha256": "9bfc4995eab8c43f83f761a5f8370021a26f7a4c548146828f694b59e19f16c8",
+    "cameras": {
+      "wrist": {
+        "serial": "14436910",
+        "width": 1280,
+        "height": 720,
+        "sha256": "bb8cef75258b70452983e079166b7919618fff53287c8294e661471cc560c0ea",
+        "stereo_sha256": "04e61b81a79c02a46b163a00787d329baa0a594e8a268a464c1486605c576482"
+      },
+      "ext1": {
+        "serial": "23748752",
+        "width": 1280,
+        "height": 720,
+        "sha256": "b7c3993457c719977b998929b2bc90007205389b39b7af902b5e014be4675c4f",
+        "stereo_sha256": "267fd8cc74d658c146f7546c9fa255854796f2e0ef92b767c57c1601683e9dfa"
+      },
+      "ext2": {
+        "serial": "25455306",
+        "width": 1280,
+        "height": 720,
+        "sha256": "570524b03642e25def32b893b6c958d18b257ec9160ee6d7701cc46edfb2166d",
+        "stereo_sha256": "3b03591c7f6e30f87a71413b6233102a0cb22491f3b740c3fe25ad33f72134a6"
+      }
+    }
+  },
+  {
+    "lab": "RAD",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "RAD+62828209+2023-08-31-13h-55m-38s",
+    "metadata": "robotics/droid_raw/1.0.1/RAD/success/2023-08-31/Thu_Aug_31_13:55:38_2023/metadata_RAD+62828209+2023-08-31-13h-55m-38s.json",
+    "frames": 214,
+    "trajectory_sha256": "598f6766d4ba40e416087c71cd907e3f2b1b02c49b4e675951f3f9197bc0cdfb",
+    "cameras": {
+      "wrist": {
+        "serial": "15102076",
+        "width": 1280,
+        "height": 720,
+        "sha256": "011373087d3d6745ab5b62c2133e7ffc9a037cfd3c5b6a4e0210ebef8545ee8a",
+        "stereo_sha256": "a7bd5dcd2136f1fea167cb074ca89c65870599fc9d7199a520326e6e67c42c06"
+      },
+      "ext1": {
+        "serial": "32907025",
+        "width": 1280,
+        "height": 720,
+        "sha256": "71b4b9a15bb0ff8fe33dbf480b91c8d7497733ac6853edc55681a1d4d91f03db",
+        "stereo_sha256": "a9c8ff313a68affd819fa24485bfa96d64cbda17d18982d4e99fc28090b497ef"
+      },
+      "ext2": {
+        "serial": "35215462",
+        "width": 1280,
+        "height": 720,
+        "sha256": "9b216692d5bdff83bc0876c2f5f1d520bb03dd0d57f0a80e5e4cf4bb13280d23",
+        "stereo_sha256": "2fd6fe348c744f2921b25f247fe0cefd1f75cd16eb89608903d305c8f1bd508c"
+      }
+    }
+  },
+  {
+    "lab": "RAIL",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "RAIL+t3d58310+2023-04-05-15h-08m-50s",
+    "metadata": "robotics/droid_raw/1.0.1/RAIL/success/2023-04-05/Wed_Apr__5_15:08:50_2023/metadata_RAIL+t3d58310+2023-04-05-15h-08m-50s.json",
+    "frames": 251,
+    "trajectory_sha256": "b5e9d3d61bbbf2702433b19bd01d7e0961ab77ecc69fcfc76e09adf6c023f26c",
+    "cameras": {
+      "wrist": {
+        "serial": "13062452",
+        "width": 672,
+        "height": 376,
+        "sha256": "57a23b6f111b4623548dfc1902d6275d774df35a36be01bbc763837e3211e195",
+        "stereo_sha256": "7b7be7cd5f023a153aaabc1b171ae0b21049d20165aece41bc724096f7215b6a"
+      },
+      "ext1": {
+        "serial": "20521388",
+        "width": 1280,
+        "height": 720,
+        "sha256": "9b7b2c43e15175a02e8bf62454fca48f6c0f1e1f042fe9701acb2f25ac5fc0ef",
+        "stereo_sha256": "1770cf4a446074af550c0ed0ab8ba61de1d0a33e0f503c64ad84790f72f3a0e7"
+      },
+      "ext2": {
+        "serial": "24259877",
+        "width": 1280,
+        "height": 720,
+        "sha256": "05ee6246f986e8606d03e76548c8f9cc4c4e911e5d2b5b34259acff9ff2a6430",
+        "stereo_sha256": "fbee5dfc9e328ba23943f1cbfa5e33078f719ca4ecbeed73d379fe06114570cf"
+      }
+    }
+  },
+  {
+    "lab": "REAL",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "REAL+abf65a9e+2023-04-06-14h-26m-59s",
+    "metadata": "robotics/droid_raw/1.0.1/REAL/success/2023-04-06/Thu_Apr__6_14_26_59_2023/metadata_REAL+abf65a9e+2023-04-06-14h-26m-59s.json",
+    "frames": 1332,
+    "trajectory_sha256": "b957775b8f6202747a7737a0299ef909f716a9df8f69952a0931f8467a057242",
+    "cameras": {
+      "wrist": {
+        "serial": "11744905",
+        "width": 672,
+        "height": 376,
+        "sha256": "18893f6b3b1a82b14322b84bfb39457de2f8f36f9ed8a7212d6656f435ba1f78",
+        "stereo_sha256": "6441ee44d34583a1d121161ab7d4e5bbd2e1a822a4740b7695ff2bccb17712aa"
+      },
+      "ext1": {
+        "serial": "20540549",
+        "width": 1280,
+        "height": 720,
+        "sha256": "8a1fa3aa8315b69ed8d18559de01b22add930fd6f2c537ea2201e2481753eaed",
+        "stereo_sha256": "c4a26e737ed30fda8276896bfd0d6dcc6762ddb86fe049fa8efea6f0d692cf67"
+      },
+      "ext2": {
+        "serial": "23960472",
+        "width": 1280,
+        "height": 720,
+        "sha256": "f12a5b938cf26fdcc7096008389aeb4192eb357c27ea530596b99cdc144e1f32",
+        "stereo_sha256": "d73b8a0fab4e00693981eabdb7ab957b4d742c6cce7ed46a446fe8104105a1b4"
+      }
+    }
+  },
+  {
+    "lab": "RPL",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "RPL+38ccaeb7+2023-04-23-17h-15m-32s",
+    "metadata": "robotics/droid_raw/1.0.1/RPL/success/2023-04-23/Sun_Apr_23_17:15:32_2023/metadata_RPL+38ccaeb7+2023-04-23-17h-15m-32s.json",
+    "frames": 276,
+    "trajectory_sha256": "9f95c7cc954e2ad2323c3c1097c019ef0f0e36f0922d51b3b99157de1186e915",
+    "cameras": {
+      "wrist": {
+        "serial": "17225336",
+        "width": 1280,
+        "height": 720,
+        "sha256": "57c1040e18e6dc9755da254b96069769754d7865782c03cadf97f59e6576732b",
+        "stereo_sha256": "822d17d34991528440626d7a89d8f7ae3adfa4ac5fbba3c9040e5b823f8ae0d5"
+      },
+      "ext1": {
+        "serial": "24013089",
+        "width": 1280,
+        "height": 720,
+        "sha256": "fbcfbda5c9b79032a78f8007cc55d7e2d88f54318a8523206f681f1dedbedf02",
+        "stereo_sha256": "f3d37a37f10311a916ed9e8d3a833724729b6562a28b49b8ce505ded299a831e"
+      },
+      "ext2": {
+        "serial": "25047636",
+        "width": 1280,
+        "height": 720,
+        "sha256": "61c978f7c6a3848eb6cad8542f47e593861ed05fe769611082eaffb29b50860f",
+        "stereo_sha256": "f16e57bd5eac98f2cea304ef49f271e173d013fa68ffa4cce33de62db3dbeb73"
+      }
+    }
+  },
+  {
+    "lab": "TRI",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "TRI+938130c4+2023-08-07-13h-07m-49s",
+    "metadata": "robotics/droid_raw/1.0.1/TRI/success/2023-08-07/Mon_Aug__7_13:07:49_2023/metadata_TRI+938130c4+2023-08-07-13h-07m-49s.json",
+    "frames": 354,
+    "trajectory_sha256": "8755b8f1f3c67b1b70d66d4ad85b33ae308f9ee592c47120a37c09079f5b8985",
+    "cameras": {
+      "wrist": {
+        "serial": "19824535",
+        "width": 1280,
+        "height": 720,
+        "sha256": "969229df44f95ee195559cf23a9344c07b1245035bad286582adccc8580ea275",
+        "stereo_sha256": "75ceabb481eeddcbb23004944fee4b76fc35bd822d426481e6542866a17463e4"
+      },
+      "ext1": {
+        "serial": "23404442",
+        "width": 1280,
+        "height": 720,
+        "sha256": "6d2356e247d2e4ecb4cc5574e638349eff2ae13b9a8c6f6b24220d78f2377e98",
+        "stereo_sha256": "2b405dc44c87a3fd1d69b7c3e633c83963690621d2e21a2ecea815056014eb11"
+      },
+      "ext2": {
+        "serial": "29838012",
+        "width": 1280,
+        "height": 720,
+        "sha256": "bba58fc30acb5544af5cdf5ef77b87b14f5dab1b836c3140bcd78c8c65b3fc64",
+        "stereo_sha256": "4d247384348eab73ac2536d55d18851bf1f06385297d4dd61191e3f07c8f4bd0"
+      }
+    }
+  },
+  {
+    "lab": "WEIRD",
+    "group": "test",
+    "success_index": 0,
+    "uuid": "WEIRD+30c3da59+2023-11-07-19h-29m-35s",
+    "metadata": "robotics/droid_raw/1.0.1/WEIRD/success/2023-11-07/Tue_Nov__7_19:29:35_2023/metadata_WEIRD+30c3da59+2023-11-07-19h-29m-35s.json",
+    "frames": 434,
+    "trajectory_sha256": "f6078d81414d8b63b5bc9283ca13aca11c8ac4cbf281589b4fd60a92952848a8",
+    "cameras": {
+      "wrist": {
+        "serial": "13263313",
+        "width": 1280,
+        "height": 720,
+        "sha256": "556cca75a66cfe638a9498906a8b43b73e6603691ceb543651d6c6cab4fd7cba",
+        "stereo_sha256": null
+      },
+      "ext1": {
+        "serial": "23804457",
+        "width": 1280,
+        "height": 720,
+        "sha256": "a60a66e677d8e6be380e51f88bfd7eb346bab757a761ce1448209fef929cdac4",
+        "stereo_sha256": null
+      },
+      "ext2": {
+        "serial": "28834630",
+        "width": 1280,
+        "height": 720,
+        "sha256": "c2105c8175a870dc786be29819933398168f58f919d2db592e0fb86097c1728e",
+        "stereo_sha256": null
+      }
+    }
+  }
+]
