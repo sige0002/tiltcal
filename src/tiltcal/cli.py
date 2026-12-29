@@ -16,10 +16,10 @@ from .report import save
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["work"]:
+    if argv[:1] in (["work"], ["solve"]):
         from .work_cli import main as work_main
 
-        return work_main(argv[1:])
+        return work_main(argv[1:], guided=argv[0] == "solve")
     p = argparse.ArgumentParser(
         description="Recover camera intrinsics from views of a textured flat surface. For ordinary scenes or multiple cameras, run tiltcal work --help."
     )

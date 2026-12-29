@@ -10,9 +10,9 @@ import cv2 as cv
 import numpy as np
 import yaml
 
+from .api import analyze
 from .diagnostics import _distances, rays
 from .export import camera_info
-from .stream import analyze
 
 
 def compare_repeat(first, second):

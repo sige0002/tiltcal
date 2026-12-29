@@ -38,23 +38,23 @@ def _sources(args):
     return {f"{i:02d} · {Path(path).name or 'images'}": path for i, path in enumerate(paths, 1)}, {}
 
 
-def main(argv=None):
+def main(argv=None, *, guided=False):
     p = argparse.ArgumentParser(
-        prog="tiltcal work",
+        prog="tiltcal solve" if guided else "tiltcal work",
         description="Estimate each camera independently from RGB motion, then inspect the results offline.",
     )
     p.add_argument("inputs", nargs="+", help="videos, folders of stills, one ROS bag or demo")
     p.add_argument("--out", type=Path, default=Path("result"), help="empty output folder")
     p.add_argument(
         "--geometry",
-        choices=("bundle", "scene", "plane", "auto"),
-        default="scene",
-        help="bundle for multiview calibration, scene for pairwise geometry (default), plane for a tilted surface, auto for scene or plane",
+        choices=("guided", "bundle", "scene", "plane", "auto"),
+        default="guided" if guided else "scene",
+        help="guided for adaptive retracking, bundle for sparse multiview calibration, scene for pairwise geometry, plane for a tilted surface, auto for scene or plane",
     )
     p.add_argument(
         "--check-gray",
         action="store_true",
-        help="rerun bundle with the lowest gray bit cleared and flag instability",
+        help="rerun calibration with the lowest gray bit cleared and flag instability",
     )
     p.add_argument("--frames", type=int, default=32, help="uniformly sample 8–80 frames per input")
     p.add_argument(
@@ -85,8 +85,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     cv.setNumThreads(2)
     try:
-        if args.check_gray and args.geometry != "bundle":
-            raise ValueError("--check-gray requires --geometry bundle")
+        if args.check_gray and args.geometry not in ("guided", "bundle"):
+            raise ValueError("--check-gray requires --geometry bundle or guided")
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise ValueError("Choose an empty --out folder")
         sources, topics = _sources(args)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiltcal"
-version = "0.3.0"
+version = "0.4.0"
 description = "Estimate camera intrinsics from RGB motion and inspect sensitivity in millimeters"
 readme = "README.md"
 requires-python = ">=3.10"
