@@ -23,6 +23,10 @@ MODELS = {
     "RELAX": ("FOV", 7, 5, 0.4),
     "FISH": ("OPENCV_FISHEYE", 5, 8, 0.5),
     "FISH4": ("OPENCV_FISHEYE", 5, 8, 0.4),
+    "FISHR": ("RADIAL_FISHEYE", 9, 5, 0.4),
+    "FISHG": ("OPENCV_FISHEYE", 5, 8, 0.4),
+    "FULLG": ("FOV", 7, 5, 0.5),
+    "LOWG": ("SIMPLE_PINHOLE", 0, 3, 0.8),
 }
 
 
@@ -36,7 +40,7 @@ def estimate(src, colmap, variant="LOW"):
         sparse.mkdir()
         adjusted.mkdir()
         row = {"sequence": src.name}
-        if variant == "FULL":
+        if variant in ("FULL", "FULLG"):
             paths = sorted(src.glob("*.png"))
             if len(paths) != 32:
                 raise ValueError("Need 32 PNGs")
@@ -71,7 +75,7 @@ def estimate(src, colmap, variant="LOW"):
                     "OPENBLAS_NUM_THREADS": "1",
                     "MKL_NUM_THREADS": "1",
                 },
-                timeout=600,
+                timeout=1800,
             )
             if proc.returncode and not (
                 tool == "mapper" and "failed to create any sparse model" in proc.stdout.lower()
@@ -81,11 +85,13 @@ def estimate(src, colmap, variant="LOW"):
         init_flags = {}
         # The fisheye verifier in COLMAP needs a focal prior.
         # A default_focal_length_factor alone does not mark one as supplied.
-        if model_id in (5, 7):
+        if model_id in (5, 7, 9):
             w0, h0 = row["resized_width"], row["resized_height"]
             f0 = max(w0, h0) * init
             extra = "0.9" if model_id == 7 else "0,0,0,0"
             init_flags["ImageReader__camera_params"] = f"{f0},{f0},{w0 / 2},{h0 / 2},{extra}"
+            if model_id == 9:
+                init_flags["ImageReader__camera_params"] = f"{f0},{w0 / 2},{h0 / 2},0,0"
         run(
             "feature_extractor",
             image_path=images,
@@ -101,6 +107,7 @@ def estimate(src, colmap, variant="LOW"):
             FeatureMatching__use_gpu=0,
             FeatureMatching__num_threads=1,
             TwoViewGeometry__random_seed=0,
+            **({"FeatureMatching__guided_matching": 1} if variant.endswith("G") else {}),
         )
         run(
             "mapper",
@@ -109,8 +116,12 @@ def estimate(src, colmap, variant="LOW"):
             Mapper__num_threads=1,
             Mapper__random_seed=0,
             Mapper__ba_use_gpu=0,
-            Mapper__init_min_tri_angle=3 if variant in ("LOW", "RELAX", "FISH4") else 16,
-            Mapper__init_min_num_inliers=50 if variant in ("LOW", "RELAX", "FISH4") else 100,
+            Mapper__init_min_tri_angle=3
+            if variant in ("LOW", "RELAX", "FISH4", "FISHR", "FISHG", "LOWG")
+            else 16,
+            Mapper__init_min_num_inliers=50
+            if variant in ("LOW", "RELAX", "FISH4", "FISHR", "FISHG", "LOWG")
+            else 100,
             Mapper__ba_refine_focal_length=1,
             Mapper__ba_refine_principal_point=0,
         )
@@ -140,11 +151,13 @@ def estimate(src, colmap, variant="LOW"):
             )
             if n != 1 or model != model_id:
                 raise ValueError("Unexpected camera model")
-            if model == 0:
+            if model in (0, 9):
                 values = [values[0], *values]
             fx, fy, cx, cy, *dist = values
             k1, k2, p1, p2 = dist if model == 4 else (0.0,) * 4
             omega = dist[0] if model == 7 else ""
+            if model == 9:
+                k1, k2 = dist
             if model == 5:
                 k1, k2, _, _ = dist
                 row.update(k3=dist[2], k4=dist[3])
@@ -198,7 +211,7 @@ def main():
             "p1",
             "p2",
             "omega",
-            *(["k3", "k4"] if args.variant in ("FISH", "FISH4") else []),
+            *(["k3", "k4"] if MODELS[args.variant][1] == 5 else []),
         ),
         extrasaction="ignore",
         lineterminator="\n",

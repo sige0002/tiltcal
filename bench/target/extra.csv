@@ -1,0 +1,9 @@
+camera,source,status,model,detected,development,retained,held_out,checks,method,median_sq,p95_sq,max_sq
+left,jpg,measured,brown5,13,10,10,3,81,opencv,0.0044451,0.0120582,0.0388213
+left,jpg,candidate,brown4,13,10,10,3,81,target,0.0043176,0.0120029,0.0388898
+left,mjpg,measured,brown5,13,10,10,3,81,opencv,0.004184,0.0118999,0.0389299
+left,mjpg,candidate,brown4,13,10,10,3,81,target,0.0041347,0.0118413,0.0390037
+right,jpg,measured,brown5,13,10,10,3,81,opencv,0.0043098,0.0140679,0.0326769
+right,jpg,candidate,brown4,13,10,10,3,81,target,0.0042123,0.0140198,0.0326913
+right,mjpg,measured,brown5,13,10,10,3,81,opencv,0.0043983,0.0135167,0.0324379
+right,mjpg,candidate,brown4,13,10,10,3,81,target,0.0043253,0.0133122,0.0324493

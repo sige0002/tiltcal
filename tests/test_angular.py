@@ -61,3 +61,21 @@ def test_start_preserves_central_scale_and_detects_limited_coverage():
     result = solve(np.zeros((12, 120, 160), np.uint8), geometry="fisheye")
     assert result["params"] is None and result["status"] == "insufficient"
     json.dumps(result, allow_nan=False)
+
+
+def test_distorted_radius_is_not_an_angle_limit():
+    K = np.array([[212, 0, 255.5], [0, 212, 255.5], [0, 0, 1]])
+    uv = [[255.5 + (np.pi / 2 + 0.0005) * 212 / np.sqrt(2)] * 2]
+    flat = Camera(K, np.zeros(4), (512, 512), "equidistant")
+    with pytest.raises(ValueError, match="hemisphere"):
+        flat.rays(uv)
+    for k1, points in [(0.0005, uv), (0.05, [[511, 511], [255.5, 255.5]])]:
+        lens = Camera(K, [k1, 0, 0, 0], (512, 512), "equidistant")
+        xyz = lens.rays(points)
+        theta = np.arctan(np.hypot(*xyz[:, :2].T))
+        np.testing.assert_allclose(
+            theta * (1 + k1 * theta**2),
+            np.linalg.norm(np.asarray(points) - 255.5, axis=1) / 212,
+            atol=1e-13,
+        )
+        np.testing.assert_allclose(lens.project(xyz), points, atol=1e-10)

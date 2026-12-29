@@ -111,3 +111,23 @@ def test_full_frame_stretch_retains_pixel_centers():
     for invalid in [True, (0, 1), (6000, 100), (640.0, 480), (320, 240, 3)]:
         with pytest.raises(ValueError):
             sample(frames, native_size=invalid)
+
+
+@pytest.mark.parametrize("value", [float("nan"), -1, 0, True, "0.7", 10.0])
+def test_initial_focal_ratio_rejects_invalid_values(value):
+    with pytest.raises(ValueError, match="initial focal ratio"):
+        solve([], initial_focal_ratio=value)
+
+
+def test_fourth_start_runs_without_setting_the_solution():
+    r = solve(sequence(12), geometry="guided", initial_focal_ratio=1.21)
+    assert r["evidence"]["pipeline"] == "guided"
+    assert [t["initial_f_over_long_edge"] for t in r["evidence"]["starts"]] == [
+        0.45,
+        0.8,
+        1.4,
+        1.21,
+    ]
+    assert abs(r["params"][0] / TRUTH[0] - 1) < 0.05
+    assert r["projection"]["reference"] is None
+    json.dumps(r, allow_nan=False)

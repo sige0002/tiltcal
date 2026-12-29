@@ -99,7 +99,10 @@ def _reconstruct(xy, size, coef, facts):
     pairs = starts(pixels, size)
     trials = []
     facts["starts"] = []
-    for fraction in (0.45, 0.8, 1.4):
+    ratios = (0.45, 0.8, 1.4)
+    if "initial_focal_ratio" in facts:
+        ratios += (facts["initial_focal_ratio"],)
+    for fraction in ratios:
         item = dict(initial_f_over_long_edge=fraction)
         facts["starts"].append(item)
         try:
@@ -210,7 +213,14 @@ def _estimate(images, size, facts):
 
 
 def estimate(
-    source, *, geometry="guided", native_size=None, depth_mm=500.0, budget_mm=None, reference=None
+    source,
+    *,
+    geometry="guided",
+    native_size=None,
+    depth_mm=500.0,
+    budget_mm=None,
+    reference=None,
+    initial_focal_ratio=None,
 ):
     """Fit first. The optional calibration is used only to compare rays afterwards."""
     if depth_mm is None or any(
@@ -221,6 +231,16 @@ def estimate(
     if geometry not in ("adaptive", "guided", "fov", "fisheye"):
         raise ValueError("solve geometry must be adaptive, guided, fov or fisheye")
     facts = {"pipeline": geometry, "center_prior_fraction": 0.075}
+    if initial_focal_ratio is not None:
+        if (
+            isinstance(initial_focal_ratio, (bool, np.bool_))
+            or not isinstance(initial_focal_ratio, (float, int, np.number))
+            or not np.isrealobj(initial_focal_ratio)
+            or not np.isfinite(initial_focal_ratio)
+            or not 0.1 <= initial_focal_ratio <= 5
+        ):
+            raise ValueError("Use a finite initial focal ratio from 0.1 to 5")
+        facts["initial_focal_ratio"] = float(initial_focal_ratio)
     try:
         images, names, size = sample(source, native_size=native_size)
         facts["pixel_assumption"] = "square before any full-frame resize"

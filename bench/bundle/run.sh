@@ -6,7 +6,7 @@ if [[ $# -lt 3 ]]; then
     echo "Usage: bash bench/bundle/run.sh DATA OUTPUT GROUP [GROUP ...]" >&2
     exit 1
 fi
-sha256sum --check bench/bundle/release.sha256
+sha256sum --check bench/indoor/release.sha256
 data=$1
 out=$2
 shift 2

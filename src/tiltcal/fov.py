@@ -228,7 +228,10 @@ def reconstruct(images, facts, profile=None):
     pairs = starts(pix, size)
     trials = []
     facts["starts"] = []
-    for fraction in (0.42, 0.65, 0.95):
+    ratios = (0.42, 0.65, 0.95)
+    if "initial_focal_ratio" in facts:
+        ratios += (facts["initial_focal_ratio"],)
+    for fraction in ratios:
         trial = {"initial_f_over_long_edge": fraction}
         facts["starts"].append(trial)
         try:

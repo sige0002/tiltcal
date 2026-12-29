@@ -370,7 +370,7 @@ def main(argv=None):
 
 def points_main(argv=None):
     """Map image centers on a verified plane into its local XY coordinates."""
-    from .verify import plane_points
+    from .lookup import board_points
 
     p = argparse.ArgumentParser(prog="tiltcal points", description=points_main.__doc__)
     p.add_argument("report", type=Path, help="checks.json from tiltcal verify or tiltcal target")
@@ -384,29 +384,72 @@ def points_main(argv=None):
         required=True,
         help="repeat for multiple pixels on the same plane",
     )
+    p.add_argument(
+        "--crop",
+        type=int,
+        nargs=4,
+        metavar=("X", "Y", "W", "H"),
+        help="first crop the source image",
+    )
+    p.add_argument(
+        "--resize",
+        type=int,
+        nargs=2,
+        metavar=("W", "H"),
+        help="resize the image or crop to this size",
+    )
+    p.add_argument(
+        "--pad",
+        type=int,
+        nargs=4,
+        metavar=("L", "T", "R", "B"),
+        help="add left, top, right, bottom borders after resizing",
+    )
+    p.add_argument(
+        "--letterbox",
+        type=int,
+        nargs=2,
+        metavar=("W", "H"),
+        help="OpenPI PIL resize with padding after optional crop",
+    )
+    p.add_argument(
+        "--max-delta",
+        type=float,
+        help="require both lenses and at most this XY disagreement in the report unit",
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="also exit 2 on warnings, a reviewed lens or an exceeded board budget",
+    )
     args = p.parse_args(argv)
     try:
-        report = json.loads(args.report.read_text(encoding="utf8"))
-        if report.get("schema") != "tiltcal.board.v1" or not 1 <= args.view <= len(report["views"]):
-            raise ValueError("Select an existing view in a board report")
-        row = report["views"][args.view - 1]
-        if "result" not in row:
-            raise ValueError("This view had no pose estimate")
-        result = row["result"]
-        coords = plane_points(result, args.uv)
-        hull = cv.convexHull(np.asarray(result["fit_xy"], np.float32))
-        outside = [cv.pointPolygonTest(hull, tuple(q.tolist()), False) < 0 for q in coords]
-        data = dict(
-            frame=row["frame"],
-            unit=result["unit"],
-            uv=args.uv,
-            xy=coords.tolist(),
-            outside_fit_hull=outside,
-            camera_status=report["camera_status"],
-            board_status=report["status"],
-            warnings=report.get("warnings", []),
+        if args.max_delta is not None and not (np.isfinite(args.max_delta) and args.max_delta >= 0):
+            raise ValueError("Use a finite nonnegative disagreement limit")
+        data = board_points(
+            args.report,
+            args.uv,
+            view=args.view,
+            crop=args.crop,
+            resize=args.resize,
+            pad=args.pad,
+            letterbox=args.letterbox,
         )
+        failed = False
+        if args.max_delta is not None:
+            failed = "comparison" not in data or max(data["comparison"]["delta"]) > args.max_delta
+            data["within_delta_on_samples"] = not failed
+            data["max_delta"] = args.max_delta
         print(json.dumps(data, allow_nan=False))
+        if failed or (
+            args.strict
+            and (
+                data["warnings"]
+                or data["camera_status"] == "review"
+                or data["board_status"] != "measured"
+            )
+        ):
+            return 2
         return 0
     except (OSError, ValueError, TypeError, KeyError, AttributeError, cv.error) as exc:
         print(f"tiltcal points: {exc}", file=sys.stderr)

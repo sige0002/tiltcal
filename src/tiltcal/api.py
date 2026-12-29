@@ -49,6 +49,7 @@ def solve(
     duration=None,
     topic=None,
     check_gray=False,
+    initial_focal_ratio=None,
 ):
     """Estimate a fixed lens from a path, stack of uint8 frames or frame iterator.
 
@@ -58,6 +59,8 @@ def solve(
     For stretched images, set native_size=(width,height) before full-frame resizing.
     Pass color_order="bgr" for arrays from OpenCV. Paths decode in stored
     orientation. Optional reference comparisons run after lens estimation.
+    An optional initial_focal_ratio adds a fourth starting value in units of
+    the native image long edge. It is not fixed or used as a regularizer.
     The result includes hashes of the sampled grayscale frames so later
     checks can detect exact pixel reuse. Re-encoding can change these hashes.
     """
@@ -80,6 +83,7 @@ def solve(
         stream._record_frames(images, digests),
         geometry=geometry,
         native_size=native_size,
+        initial_focal_ratio=initial_focal_ratio,
         depth_mm=depth_mm,
         budget_mm=budget_mm,
         reference=reference,
@@ -90,6 +94,7 @@ def solve(
             ((name, im & 254) for name, im in images),
             geometry=geometry,
             native_size=native_size,
+            initial_focal_ratio=initial_focal_ratio,
             depth_mm=depth_mm,
             budget_mm=budget_mm,
         )

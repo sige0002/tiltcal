@@ -1,90 +1,93 @@
 # TiltCal
 
-[**実データ82入力で試す**](https://sige0002.github.io/tiltcal/bundle.html) · [English](README.md) · [比較表と再現手順](bench/bundle/README.md) · [推定の仕組みと論文](BUNDLE.md) · [本の表紙の実測](https://sige0002.github.io/tiltcal/)
+[**207区間の比較を開く**](https://sige0002.github.io/tiltcal/compare.html) · [実写の検証画面](https://sige0002.github.io/tiltcal/verify.html) · [ステレオの検証画面](https://sige0002.github.io/tiltcal/pair.html) · [English](README.md)
 
-**ロボットの手首動画から、焦点距離・主点・レンズ歪みを推定します。** 校正板、カメラ型番、ロボットの姿勢、学習済み重みは不要です。CPU上で動きます。
+**手首の動画からカメラの内部パラメータを推定し、AIが指した画像の1画素が作業面でどれだけの距離に相当するかを確認できます。** 既存のCOLMAPやROSの校正値から始めることもできます。基本機能はCPUだけで動き、学習済み重み、カメラ型番、ロボットの関節値は不要です。
 
-```bash
+```sh
 python -m pip install git+https://github.com/sige0002/tiltcal.git
-tiltcal work wrist.mp4 --geometry bundle --check-gray --out lens
+tiltcal solve demo --frames 12 --out example
 ```
 
-Python 3.10以上で空の出力先を指定し、`lens/report.html` を開きます。手元に動画がなければ `wrist.mp4` を `demo --frames 12` に置き換えてください。新しい多視点推定は `--geometry bundle` で選びます。既定の `scene` は従来の画像ペアによる推定です。
+Python 3.10以上で実行し、`example/report.html` を開きます。デモにはカメラが移動する例と固定された例が入っています。固定例はカメラの動きが足りないため推定を見送ります。出力先には実行ごとに空のフォルダを指定します。
 
-[![DROIDの手首動画で、推定結果と参照校正値の差を画面上の63点で確認する](docs/bundle-preview.png)](https://sige0002.github.io/tiltcal/bundle.html)
+[![同じ映像を使ったCOLMAPとの比較](docs/compare-preview.png)](https://sige0002.github.io/tiltcal/compare.html)
 
-## どこで使うか
+## 手元にあるものに合わせて選ぶ
 
-* **手首カメラや手持ち動画**では、奥行きの異なる静止物を残してカメラを横に動かし、上下左右にも向きを変えます。注目したい区間は `--start 3 --duration 8` のように秒で指定できます。
-* **固定カメラ**で腕だけが動く場合は、本の表紙やポスターをカメラに向けて傾け、`--geometry plane` を使います。寸法を測る必要はありません。
-* **既知の校正値**が同じ解像度・切り抜き・フォーカスで使えるなら、それを優先します。`--compare camera.yaml` で推定後に照合できます。`--repeat take2.mp4` は同じ設定で撮り直した別の動画との比較です。
-* **複数の動画やROSのbag**は各カメラを独立に処理します。カメラ間の姿勢、時刻同期、ハンドアイ校正は対象外です。[操作ガイド](WORK.md)にPythonとROSの例があります。
+| 手元にあるもの | 操作 | 確認できること |
+| --- | --- | --- |
+| 動かしたカメラの動画 | `tiltcal solve wrist.mp4 --out lens` | 焦点距離・主点・歪み、推定に使えた範囲、再推定時の変化 |
+| 同じ撮影設定の別テイク | `tiltcal solve a.mp4 --repeat b.mp4 --out repeat` | 画面内63点の光線のずれ |
+| 卓上の固定カメラ | `tiltcal target board.mp4 --grid 9 6 --out fixed` | [印刷用の盤](https://sige0002.github.io/tiltcal/checker.html)を動かして校正し、未使用の画像でOpenCVとも比較 |
+| 既存の校正データ | `tiltcal verify cameras.bin fresh.mp4 --grid 9 6 --out check` | 盤の姿勢推定に使わなかった交点での誤差 |
+| 固定されたカメラ2台 | `tiltcal pair left/ right/ --grid 9 6 --out rig` | 各レンズ、左から右への変換、片側から予測した反対側の交点の誤差 |
+| 推論器の画像上の予測点 | [前処理を反映](docs/preprocessing.md) | 切り出し・縮小・余白を考慮した元画素、光線、同じ平面上のXY |
 
-```bash
-tiltcal work left.mp4 right.mp4 --geometry bundle --depth-mm 500 --budget-mm 10 --strict --out rig
-tiltcal work wrist.mp4 --geometry bundle --compare camera.yaml --out comparison
-tiltcal work cover.mp4 --geometry plane --repeat second.mp4 --out book-check
+### 手首動画を使う
+
+背景に奥行きの違う静止物を入れ、カメラを横に動かしながら向きも変えます。焦点、ズーム、画像の切り出し、電子手ぶれ補正が途中で変わると、1台の固定したレンズモデルで説明できなくなります。固定カメラの前で腕だけが動く場合は盤を使う方法が適します。
+
+```sh
+tiltcal solve wrist.mp4 --start 3 --duration 12 --frames 32 --out take
+tiltcal solve left.mp4 right.mp4 overview/ --out cameras
+tiltcal solve wide.mp4 --geometry fisheye --out wide
 ```
 
-## 比較結果
+既定の `adaptive` は画像から歪みの傾向を調べ、通常の放射歪みまたはFOVモデルを選択します。魚眼と分かっている場合は `fisheye` を指定できます。複数ファイルを渡すと各カメラを独立に推定します。相対姿勢の推定には同じ盤の同じ面を同時に見た静止画の組を `pair` に渡します。
 
-同じ32枚を入力し、焦点距離の絶対相対誤差が **5%未満** の本数を全入力で割りました。警告付きの推定も含め、推定不能は未達としています。
+`candidate` は内部検査で警告が出なかった候補、`review` は要確認、`insufficient` は推定不能を意味します。候補にも大きな誤差が残る例があります。別の録画と既知寸法で確認してください。
 
-| 方法 | DROID 手首 | TUM RGB-D | EuRoC ドローン |
-| --- | ---: | ---: | ---: |
-| TiltCal bundle | **12/13** | 5/6 | 3/6 |
-| 従来の scene | 5/13 | 4/6 | 0/6 |
-| COLMAP SIMPLE_PINHOLE | 8/13 | **6/6** | 0/6 |
-| COLMAP SIMPLE_RADIAL | 6/13 | 3/6 | 2/6 |
-| COLMAP RADIAL ＋ 最終段で主点も調整 | 7/13 | 5/6 | **6/6** |
-| カメラ系列から決め打ち | 10/13 | 6/6 | 対象外 |
+### 既存の校正値と同じ画像で比べる
 
-DROIDの手首13本では、TiltCalは10本が候補、2本が要確認、1本が推定不能です。焦点距離の誤差中央値は値を返した12本で0.60%、COLMAPのピンホール設定は13本で3.29%でした。両方が返した12本では7本でTiltCalの誤差が小さくなりました。[追加の初期値比較](bench/work/COLMAP_MULTISTART.md)でCOLMAPの最良の一律設定は9/13本です。
+次の例は内側の交点が横9、縦6、1マスの実測値が20 mmで、許容誤差を2 mmとした場合です。`fresh.mp4` はレンズの推定に使っていない録画を指定します。各レンズについて同じ交点を交互に使い、一方で姿勢を推定して残りで誤差を測ります。
 
-ただし、DROIDの手首12台のうち開発時に使っていないシリアルは1台です。既知の手首カメラの焦点距離を画像幅に合わせるだけで中央値0.16%でした。TUMとEuRoCの焦点距離はCOLMAPが優勢です。[各入力の結果](bench/bundle/results.csv)と[全条件](bench/bundle/README.md)を公開しています。
-
-## 校正値の使い方と限界
-
-`result.json` に判定理由を保存し、無警告の `candidate` に限り暫定の `candidate.yaml` を出力します。`review` は要確認、`insufficient` は推定不能です。`--strict` は警告か推定不能で終了コード2を返します。
-
-[先頭の手首動画](https://sige0002.github.io/tiltcal/bundle.html#extra-REAL-wrist)では、一部のフレームを外しても焦点距離の変化は0.93%でした。一方、光軸方向に500 mm先の平面で、参照校正値による位置との差は最大26.56 mmでした。`--check-gray` で画素の最下位ビットを落とすと焦点距離が約2倍に変わり、この例ではYAML出力を保留します。内部検査だけで実機の位置決め精度は保証できません。別の対象や信頼できる校正値で照合してください。
-
-以下は本の表紙など平面を撮る場合の手順です。
-
-## 自分のカメラで使う
-
-1. 文字や絵のある硬い表紙を選びます。反射やページのたわみ、同じ模様の繰り返しは避けてください。
-2. 解像度、ズーム、ピントを固定し、電子手ぶれ補正を切ります。動かしながら撮る場合は露光を短くします。
-3. 正面、左右、上下から平面を見ます。20〜35度ほど傾けた視点を両方向に含め、同じ表紙が見える範囲で画面の四隅にも特徴を入れます。光軸まわりの回転だけでは焦点距離が決まらないことがあります。
-4. 同じ設定でもう一度撮り、焦点距離の再現性と画面端の直線を確認します。
-
-```bash
-tiltcal book.mp4 --out lens
-tiltcal ./photos --frames 16 --out second
+```sh
+tiltcal verify lens/cam-01/result.json fresh.mp4 --against cameras.bin \
+  --grid 9 6 --square-mm 20 --budget-mm 2 --strict --out paired
 ```
 
-既定は両端を含む最大12枚の等間隔抽出です。写真はファイル名順に読みます。表示用の回転情報を使わず、保存された画像の座標で結果を返します。
+`paired/report.html` の **Lens disagreement** で、レンズごとに求めた同一画素のXYがどれだけ離れているかを確認できます。姿勢の推定で一部のレンズ誤差を吸収するため、誤差が小さくても奥行き方向の精度は分かりません。モデルを選んだ後にも別の撮影で検証してください。
 
-```bash
-python -m pip install "tiltcal[bag] @ git+https://github.com/sige0002/tiltcal.git"
-tiltcal ./my_bag --image-topic /wrist/image_raw --start 6 --duration 12 --out bag-fit
+### 1画素の重みを調べる
+
+[実写の検証画面](https://sige0002.github.io/tiltcal/verify.html)で **Save checks.json** を押し、保存先で次を実行できます。4枚目の画像をOpenPIのPIL前処理で224角にした場合の中央を指定します。
+
+```sh
+tiltcal points checks.json --view 4 --letterbox 224 224 --uv 111.5 111.5
 ```
 
-ROS 1・ROS 2のImage、CompressedImageに対応します。この例では最初の画像のヘッダー時刻から6秒後に始まる12秒間を使います。
+元画像の (319.5, 239.5) に対応します。2つの校正値で求めたXYの差は0.0061マスです。一方、推論画像で上下左右に1画素移したときの最大変化は0.1581マスです。これはこの撮影での局所的な変化です。盤の外や高さのある物体への適用、向きの変わった別画像への流用には注意してください。
 
-## 推定値を使う
+```python
+from tiltcal import board_points, reframe
 
-- `result.json` の `params` は元の画素座標に対する `[fx, fy, cx, cy, k1, k2]` です。既定では主点を画像の中心に、fxとfyを同じ値に固定します。
-- `camera.yaml` はROSのplumb_bob形式です。警告があれば `candidate.yaml` に分けます。`--strict` を付けると警告時にYAMLを出さず終了コード2を返します。推定不能時は1です。
-- `--crop 320 180 1280 720 --resize 640 360` は左上座標と幅・高さを指定してから縮小したときのYAMLを出します。JSONと画面は元解像度のままです。
-- 既に偏った切り抜きが入っている入力では `--free-center`、縦横の倍率が異なる場合は `--free-aspect` を検討してください。歪み補正済みの画像には `--pinhole` を使えます。
+r = board_points("checks.json", [[111.5, 111.5]], view=4, letterbox=(224, 224))
+print(r["xy"], r["unit"], r["one_pixel_shift"], r["outside_fit_hull"])
 
-## 得意な条件と限界
+view = reframe("checks.json", letterbox=(224, 224))
+print(view.valid_roi)
+print(view.rays([[111.5, 111.5]]))
+```
 
-[HomoTT](https://doi.org/10.5281/zenodo.14638904)の本の接写で開発用2 IDを外した13カメラIDを評価しました。公開された校正板の値に対する焦点距離の絶対相対差の中央値はTiltCalが0.717%、Dingらの実装をRootSIFTと組み合わせた比較が3.882%、GeoCalibの共有simple radial設定が17.599%でした。13件中1件は警告付きで、そのまま集計しています。
+[実写131枚を用いた検証](bench/preprocessing/REAL.md)では、余白が上下29行と30行になる切り出し条件で、理想的な左右上下対称の計算と比較しました。奥行き500 mm換算の横ずれの中央値はカメラ別に1.34 / 1.23 mmから0.27 / 0.31 mmになりました。正確な手計算と一致しました。この検証には画像変換と交点検出の変化が含まれます。
 
-同じ本を撮影した条件です。Dingらとの比較は特徴抽出と複数組の集約方法を変更しています。机を撮った別の動画2本では1本が警告付きで6.30%の差、もう1本は重なり不足で推定できませんでした。画素誤差の小ささだけでは正しい校正を判断できません。
+## COLMAPと比べてどこで有利か
 
-さらに同じカメラ群で床・建物・船・紙・アスファルトの[追加62組](bench/TRANSFER.md)を調べました。5%以内は59組、推定不能は1組でした。警告なし42組中41組が5%以内で、警告なしの最大誤差は7.85%でした。被写体を変えた追加評価です。
+同一の32枚から推定し、公開校正値と比べて光軸方向の奥行き500 mmで画面内63点がすべて10 mm以内だった件数です。推定不能や評価不能も分母に含めます。警告付きの推定値も集計しています。対照のCOLMAP 4.2.1は各行で同じ設定を使い、最後に主点を含めて再最適化しています。
 
-魚眼、可変焦点、ローリングシャッター時間、実寸の推定には対応していません。高精度な位置決めでは作業範囲の別の対象を使って投影誤差を検証してください。[原理と診断](METHOD.md)も公開しています。
+| データ | TiltCalの既定値 | COLMAP | 条件 |
+| --- | ---: | ---: | --- |
+| ETH3D test | **17/35** | 15/35 | 対応点を追加するピンホール設定。評価可能数は26対28。TiltCalの警告なしは5件で5件とも基準内 |
+| MonoVO 偶数番号 | **11/25** | 10/25 | 原寸FOV設定。TiltCalの11件はすべて画角が狭い方のレンズ |
+| DROID手首・開発用 | **6/12** | 3/12 | 同系列のカメラからの代表値でも6件 |
+| TUM RGB-D・開発用 | 1/6 | **3/6** | OpenCVモデルではCOLMAPが優位 |
+| EuRoC・開発用 | **6/6** | 4/6 | 3飛行で2台を繰り返し使用 |
+
+[TUM VIの後半18区間](https://sige0002.github.io/tiltcal/compare.html#TUM-VI-later/fisheye/FISH4_BA)では、魚眼モード指定時の光線の角度誤差中央値は0.089°、事前に選んだCOLMAP魚眼設定は0.138°です。18区間中12区間でTiltCalが小さくなりました。外側の光線は光軸から約88°に達し、全63点で10 mm以内は双方0件、TiltCalは全件要確認です。
+
+[GPUを使った実験](bench/indoor/SEED.md)では、AnyCalibで求めた焦点距離を幾何推定の開始値に追加しました。光線の参照値がある102区間のうち、両方とも93区間で評価に必要な推定値が得られ、同じ41区間が基準を満たしました。既定値はCPUだけで動きます。
+
+同じ機材を複数回使っています。別機種への一般化、実機の位置決め精度、COLMAPへの全面的な優位は未確認です。内部校正から得られるのは光線までです。奥行きとロボット基準への変換には追加の観測が必要です。ステレオでは同じ面を使い、各撮影で盤を静止させ、基線長を実測値と照合してください。[1画素未満の残差でも基線長を誤る実験](bench/target/ROLL.md)があります。
+
+[比較条件・論文・再現手順](bench/indoor/README.md) · [Python・ROS・時刻指定](docs/guide.md) · [COLMAP入力](docs/colmap.md) · [旧版と平面を使う方法](LEGACY.ja.md) · [MIT](LICENSE)

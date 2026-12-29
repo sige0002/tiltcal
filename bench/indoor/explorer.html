@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>TiltCal · Calibration benchmark</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f2;color:#142f38;font:15px/1.5 system-ui,sans-serif}
+nav{background:#132f3c;color:#fcfaf1}
+main,.bar{width:min(1120px,94%);margin:auto}
+.bar,section,.line{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.bar{padding:14px 0}.bar b{font-size:21px}.bar span{flex:1;color:#b5dfd6}
+a{color:#006e69;text-underline-offset:3px}nav a{color:#daf6ee}
+h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.3px;margin:28px 0 6px;line-height:1.15}
+h2{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}
+p{margin:6px 0 16px;color:#46616a}small,.help{font-size:13px;color:#46616a}
+section{align-items:end;gap:12px}section label{display:flex;flex-direction:column;gap:5px;flex:2;min-width:130px;font-size:13px;font-weight:650}section .n{flex:1;min-width:96px}#own{max-width:134px}section .own{flex:0 1 127px}
+select,input,button{font:15px system-ui,sans-serif;background:white;color:inherit;max-width:100%;min-width:0;border:1px solid #abc1c1;border-radius:7px;padding:8px;min-height:40px}
+input:invalid{border-color:#c34126}button{cursor:pointer;font-size:14px;font-weight:600}
+button:hover,button[aria-pressed=true]{background:#dcf6ec}
+button:focus-visible,select:focus-visible,input:focus-visible,tr:focus-visible,canvas:focus-visible{outline:3px solid #038b83}
+.panel{background:white;border:1px solid #d5dfdc;border-radius:14px;padding:17px 21px;margin:15px 0;min-width:0}
+#hint{font-size:14px;min-height:1.5em;margin:9px 0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.card{margin:0;padding:18px 22px}
+.values{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;margin:13px 0 4px;font-size:13px;color:#465e65}
+.val{font:600 clamp(18px,2vw,26px) ui-monospace,monospace;color:#006860;display:block;overflow-wrap:anywhere}
+.card+.card .val{color:#274d8a}.track{height:7px;margin:14px 0 10px;background:#edf2ef;border-radius:4px;overflow:hidden}.track div{background:#047c74;height:100%}.card+.card .track div{background:#41639a}
+#paired{font-size:15px;margin:12px 0 0;font-weight:600}
+.line h2,.line p{flex:1}.line{gap:10px;margin:9px 0 14px}.line select{flex:0 1 260px;width:100%}
+canvas{width:100%;height:auto;display:block;background:#102b38;border-radius:8px;font-variant-numeric:tabular-nums}
+.legend{display:flex;align-items:center;gap:12px;justify-content:center;font:13px ui-monospace,monospace;margin:11px 0 9px}.ramp{height:9px;border-radius:4px;flex:0 1 335px;background:linear-gradient(90deg,#42ded3,#ffe79f,#ff7955)}
+.muted{font-size:14px;color:#435865;margin:7px 0}
+#detail{border-left:3px solid #03756a;padding:4px 12px;margin:8px 0;background:#eff8f5;font:14px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+#warn{font-size:14px;color:#874721;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+td,th{text-align:right;padding:9px 7px;white-space:nowrap;border-bottom:1px solid #dbe3e0}
+td:first-child,th:first-child{text-align:left}th{font-weight:650;font-size:13px}
+tbody tr{cursor:pointer}tr[aria-current=true],tbody tr:hover{background:#e6f7ef}td.good{color:#03665a;font-weight:650}td.bad{color:#9d341d}
+details{padding:6px 0 40px}summary{cursor:pointer;font-weight:600}li{margin:8px 0}
+@media(max-width:740px){.panel{padding:13px}.split{gap:10px}.values{grid-template-columns:1fr}.card{padding:12px}.line{gap:7px}.line h2{flex:1 0 100%}.bar span{display:none}.bar b{flex:1}h2{font-size:17px}section label{flex:1 1 44%}section .n{flex:1 1 27%}#method{font-size:14px}.line select{flex:1}.card p{margin:6px 0}#canvases{grid-template-columns:1fr}.card .help{font-size:12px}}
+</style></head>
+<body>
+<nav><div class="bar"><b>TiltCal</b><span>Calibration benchmark</span><a href="https://github.com/sige0002/tiltcal/tree/main/bench/indoor">Protocol &amp; CSV</a><a href="https://github.com/sige0002/tiltcal">GitHub</a></div></nav>
+<main>
+<h1>How far apart are the camera rays?</h1>
+<p>Compare estimates from the same 32 frames. Each cell measures the lateral offset from a published calibration at a fixed optical depth. This is a camera model check, separate from robot positioning accuracy.</p>
+<div class="panel">
+<section>
+<label>Recordings<select id="group"></select></label>
+<label class="own">TiltCal mode<select id="own"></select></label>
+<label>Comparison<select id="method"></select></label>
+<label>Grid region<select id="roi"><option value="all">All 63 points</option><option value="center">Center 15</option><option value="outer">Outer 48</option></select></label>
+<label class="n">Depth (mm)<input id="depth" type="number" min="1" max="100000" value="500" step="any" required></label>
+<label class="n">Limit (mm)<input id="budget" type="number" min="0.001" max="100000" value="10" step="any" required></label>
+<button id="reset">Reset</button>
+</section>
+<div id="hint"></div>
+<p id="invalid" role="alert" hidden>Enter a depth from 1 to 100,000 mm and a limit from 0.001 to 100,000 mm.</p>
+</div>
+<div id="results"><div class="split">
+<article class="panel card"><h2 id="chosen">TiltCal · adaptive</h2><div class="values">
+<div>Within limit<b id="n0" class="val"></b></div><div>Valid grids<b id="v0" class="val"></b></div><div>Median max (mm)<b id="m0" class="val"></b></div></div><div class="track"><div id="bar0"></div></div><div class="help" id="more0"></div></article>
+<article class="panel card"><h2 id="opponent"></h2><div class="values">
+<div>Within limit<b id="n1" class="val"></b></div><div>Valid grids<b id="v1" class="val"></b></div><div>Median max (mm)<b id="m1" class="val"></b></div></div><div class="track"><div id="bar1"></div></div><div class="help" id="more1"></div></article>
+</div>
+<div id="paired"></div><p class="muted" id="flags"></p>
+<div class="panel" id="sample">
+<div class="line"><h2>Inspect a recording</h2><a id="share" href="#">Link to this case</a><select aria-label="Recording" id="clip"></select><button id="worse">Next loss</button><button id="next">Next →</button></div>
+<div class="split" id="canvases">
+<div><p class="muted" id="lens0"></p><canvas id="c0" width="720" height="398" role="img" aria-label="TiltCal errors in millimeters"></canvas></div>
+<div><p class="muted" id="lens1"></p><canvas id="c1" width="720" height="398" role="img" aria-label="Control errors in millimeters"></canvas></div>
+</div>
+<div class="legend">0<span class="ramp"></span><span id="scale"></span></div>
+<div id="detail" aria-live="polite"></div><div id="warn"></div>
+<small>Tap or hover over any point to compare. Yellow marks the limit. Orange saturates at twice the limit. Dimmed points are outside the selected region. The grid spans 10–90% of each image axis.</small>
+</div>
+<div class="panel">
+<h2>All recordings</h2><p class="muted">Select a row to inspect it. Angular errors are medians over the full grid. Colored cells use the selected region and limit.</p>
+<div class="scroll"><table><thead><tr><th>Recording</th><th>TiltCal state</th><th>Max (mm)</th><th>Angle (°)</th><th>Other max (mm)</th><th>Other angle (°)</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+</div>
+<details open><summary>Reading the results</summary>
+<ul>
+<li>At the default settings, every one of 63 rays must be within 10 mm at Z = 500 mm. Missing and invalid grids count as misses. Medians and paired comparisons require valid grids. Only the selected region affects the maximum. All regions still require a valid full grid.</li>
+<li>The center 5 × 3, its complement and the lens subsets are exploratory. Far off axis, tiny angle errors can become large displacements on the Z plane. The outermost TUM VI rays are about 88° from the optical axis.</li>
+<li>Each trial is one use of a lens. Several recordings use the same hardware. The method can return a flagged estimate for inspection. An unflagged candidate still needs an independent check.</li>
+<li>The explicit fisheye option uses a different projection and admits extra peripheral matches. It is shown first on TUM VI. Adaptive is the normal CLI default.</li><li>Each COLMAP column is a fixed configuration. BA includes a further adjustment of the principal point. Learned controls use a lens family chosen per data set. The other-labels reference uses published parameters from other recordings and cannot estimate a new camera.</li>
+</ul>
+<a href="https://github.com/sige0002/tiltcal/tree/main/bench/indoor">Raw results and reproduction</a> · <a href="https://sige0002.github.io/tiltcal/verify.html">Independent board check</a>
+</details>
+</main>
+<script id="data" type="application/json">__TABLES__</script>
+<script>
+const $=id=>document.getElementById(id), put=(name,x)=>$(name).textContent=x;
+const D=JSON.parse($('data').textContent);
+const groups=[
+ ['ETH3D-test','ETH3D · test','LOW_BA','Scenes from one repeated calibration. The camera appeared in development.'],
+ ['MonoVO-even','MonoVO · even IDs','FOV_BA','Additional scenes from the same two lenses as odd IDs.'],
+ ['MonoVO-even','MonoVO · even · 98°','FOV_BA','Exploratory subset for one lens.','98deg'],
+ ['MonoVO-even','MonoVO · even · 148°','FOV_BA','Exploratory subset for the wider lens. Check edges separately.','148deg'],
+ ['TUM-VI-later','TUM VI · rooms 4–6','FISH4_BA','Additional scenes on the same fisheye rig. Some rays approach 88° off axis.'],
+ ...['cam0','cam1'].map(cam=>['TUM-VI-later','TUM VI · rooms 4–6 · '+cam,'FISH4_BA','Exploratory subset for a single camera.',cam]),
+ ['TUM-VI','TUM VI · rooms 1–3' ,'FISH4_BA','New hardware for the adaptive solver. These scenes were used to develop the fisheye option.'],
+ ...['cam0','cam1'].map(cam=>['TUM-VI','TUM VI · rooms 1–3 · '+cam,'FISH4_BA','Development subset for a single camera.',cam]),
+ ['EuRoC','EuRoC · development','FISH_BA','Two cameras across three flights.'],
+ ['DROID','DROID · development','LOW_BA','RAD-wrist has a focal reference only. Its ray grid is excluded.'],
+ ['TUM','TUM RGB-D · development','OPEN_BA','Six clips on calibrated RGB-D hardware.'],
+ ['ETH3D-train','ETH3D · training','LOW_BA','The first adaptive settings were revised using these results.'],
+ ...['98deg','148deg'].map(lens=>['MonoVO','MonoVO · odd · '+lens,'FOV_BA','Exploratory subset for one lens, used for development.',lens]),
+ ['MonoVO','MonoVO · odd IDs','FOV_BA','The FOV implementation was developed on these scenes.']
+].filter(row=>D[row[0]]);
+const named={'fixed-start':'TiltCal · extra fixed start','learned-start':'TiltCal · AnyCalib start',adaptive:'TiltCal · adaptive',fisheye:'TiltCal · fisheye',guided:'TiltCal · guided snapshot',bundle:'TiltCal · 0.3',family:'Family prior','other-labels':'Other published labels'};
+function title(m){return named[m]||(m.startsWith('AnyCalib')||m.startsWith('GeoCalib')?m.replaceAll('-',' '):'COLMAP · '+m.replace('_BA',' + BA'))}
+const fmt=x=>x==null?'—':x.toLocaleString('en',{maximumFractionDigits:3,maximumSignificantDigits:4});
+const med=a=>{if(!a.length)return null;const sorted=a.slice().sort((a,b)=>a-b);return (sorted[Math.floor(a.length/2)]+sorted[Math.floor((a.length-1)/2)])/2};
+const center=i=>i%9>=2&&i%9<=6&&i>=18&&i<45;
+const active=i=>$('roi').value==='all'||center(i)===($('roi').value==='center');
+let rows=[], names=[], records, index=0, limit=10, depth=500;
+const change=(s,m)=>s.add(new Option(title(m),m));
+function load(initial=false){
+ const [id,label,def,note,test]=groups[Number($('group').value)];
+ records=D[id];
+ names=Object.keys(records).filter(n=>!test||(test.endsWith('deg')?(records[n].fx<500?'148deg':'98deg')===test:n.includes(test)));
+ const fits=Object.keys(records[names[0]].fits);
+ const own=$('own'), hasFish=fits.includes('fisheye');
+ own.replaceChildren(new Option('Adaptive','adaptive'));
+ if(hasFish)own.add(new Option('Fisheye','fisheye'));
+ own.disabled=!hasFish;
+ if(hasFish&&(initial===true?jump[1]==='fisheye':id.startsWith('TUM-VI')))own.value='fisheye';
+ const controls=fits.filter(m=>m!==own.value);
+ const select=$('method');select.replaceChildren();
+ for(const m of controls)change(select,m);
+ select.value=controls.includes(def)?def:controls[0];
+ if(initial===true&&controls.includes(jump[2]))select.value=jump[2];
+ put('hint',note);
+ $('clip').replaceChildren(...names.map((n,i)=>new Option(n,i)));
+ index=0;
+ if(initial===true){
+   if(['all','center','outer'].includes(jump[3]))$('roi').value=jump[3];
+   for(const [key,k] of [['depth',4],['budget',5]]){
+     const n=Number(jump[k]),el=$(key);
+     if(n>=Number(el.min)&&n<=Number(el.max))el.value=String(n);
+   }
+   index=Math.max(0,names.indexOf(jump[6]));
+ }
+ refresh();
+}
+function refresh(){
+ const validInputs=$('depth').checkValidity()&&$('budget').checkValidity();
+ $('results').hidden=!validInputs;$('invalid').hidden=validInputs;
+ if(!validInputs)return;
+ limit=+$('budget').value;depth=+$('depth').value;
+ const method=$('method').value,own=$('own').value;
+ put('chosen',title(own));
+ put('opponent',title(method));
+ rows=names.map(n=>{
+   const rec=records[n],fits=[rec.fits[own],rec.fits[method]];
+   const grid=fits.map(f=>f.mm?.map(x=>x*(depth/500)));
+   const max=grid.map(g=>g?Math.max(...g.filter((x,i)=>active(i))):null);
+   return {n,rec,fits,grid,max};
+ });
+ const all=rows.filter(r=>r.rec.rays),total=all.length;
+ for(let j=0;j<2;j++){
+  const valid=all.filter(r=>r.grid[j]),wins=valid.filter(r=>r.max[j]<=limit).length;
+  put('n'+j,wins+' / '+total);
+  put('v'+j,valid.length+' / '+total);
+  put('m'+j,fmt(med(valid.map(r=>r.max[j]))));
+  $('bar'+j).style.width=100*wins/total+'%';
+  const focal=rows.filter(r=>r.fits[j].focal!=null&&r.fits[j].focal<5).length;
+  const angle=med(valid.map(r=>r.fits[j].deg));
+  put('more'+j,'Median angle '+fmt(angle)+'° · focal error below 5% in '+focal+' / '+rows.length);
+ }
+ const both=all.filter(r=>r.grid.every(Boolean));
+ const a=both.filter(r=>r.max[0]<r.max[1]).length,b=both.filter(r=>r.max[1]<r.max[0]).length;
+ put('paired','Smaller maximum on '+both.length+' shared grids · TiltCal '+a+' · comparison '+b+' · tied '+(both.length-a-b));
+ const clear=all.filter(r=>r.fits[0].state==='candidate');
+ const lose=r=>r.grid[1]&&(!r.grid[0]||r.max[1]<r.max[0]);
+ $('worse').disabled=!rows.some(lose);
+ $('worse').onclick=()=>{for(let i=1;i<=rows.length;i++){const k=(i+index)%rows.length;if(lose(rows[k])){choose(k);break}}};
+ put('flags','TiltCal returned '+clear.length+' unflagged candidates on '+total+' ray trials. Of these, '+clear.filter(r=>r.grid[0]&&r.max[0]<=limit).length+' are within the limit. Counts above also include flagged estimates.');
+ const body=$('rows');body.replaceChildren();
+ rows.forEach((r,i)=>{
+   const tr=body.insertRow();tr.tabIndex=0;
+   tr.insertCell().textContent=r.n;tr.insertCell().textContent=r.fits[0].state;
+   for(let j=0;j<2;j++){
+    const cell=tr.insertCell();cell.textContent=r.grid[j]?fmt(r.max[j]):r.fits[j].valid;
+    if(r.grid[j])cell.className=r.max[j]<=limit?'good':'bad';
+    tr.insertCell().textContent=fmt(r.fits[j].deg);
+   }
+   const select=()=>{choose(i);$('sample').scrollIntoView({block:'start'})};
+   tr.onclick=select;tr.onkeydown=e=>{if(e.key==='Enter')select()};
+ });
+ choose(index);
+}
+function draw(j,highlight){
+ const cv=$('c'+j),ctx=cv.getContext('2d'),r=rows[index],g=r.grid[j];
+ const palette=[[66,222,211],[255,231,159],[255,121,85]];
+ ctx.clearRect(0,0,cv.width,cv.height);ctx.textAlign='center';ctx.textBaseline='middle';
+ if(!g){ctx.fillStyle='#ebf3ed';ctx.font='22px system-ui';ctx.fillText('Grid unavailable · '+r.fits[j].valid,360,199);return}
+ for(let i=0;i<63;i++){
+   let ratio=Math.min(2,g[i]/limit),k=Math.min(1,Math.floor(ratio));
+   const color=palette[k].map((v,c)=>Math.round(v+(ratio-k)*(palette[k+1][c]-v)));
+   const x=i%9*78+10,y=Math.floor(i/9)*54+10;
+   ctx.globalAlpha=active(i)||i===highlight?1:0.21;
+   ctx.fillStyle='rgb('+color.join(',')+')';ctx.fillRect(x+2,y+2,74,50);
+   ctx.fillStyle='#0a2632';ctx.font='bold 18px ui-monospace,monospace';
+   ctx.fillText(g[i]<100?g[i].toFixed(1):g[i].toFixed(0),x+39,y+28,70);
+   if(i===highlight){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(x+2,y+2,74,50)}
+ }
+ ctx.globalAlpha=1;
+}
+function detail(i){
+ const r=rows[index],[w,h]=r.rec.size;
+ const x=(w-1)*(.1+.1*(i%9)),y=(h-1)*(.1+.8*Math.floor(i/9)/6);
+ put('detail','Pixel ('+x.toFixed(1)+', '+y.toFixed(1)+') · TiltCal '+fmt(r.grid[0]?.[i])+' mm · comparison '+fmt(r.grid[1]?.[i])+' mm'+(active(i)?'':' · outside selection'));
+ draw(0,i);draw(1,i)
+}
+function choose(k){
+ index=k;$('clip').value=String(k);
+ const current=groups[+$('group').value];
+ $('share').href='#'+[current[0],$('own').value,$('method').value,$('roi').value,depth,limit,names[k],current[4]||'all'].map(encodeURIComponent).join('/');
+ const r=rows[k];put('scale',fmt(limit*2)+' mm +');
+ for(let j=0;j<2;j++){
+  const f=r.fits[j];
+  put('lens'+j,(j===0?'TiltCal':title($('method').value))+' · '+f.family+' · '+(r.grid[j]?'max '+fmt(r.max[j])+' mm':f.valid));
+ }
+ const flags=$('own').value==='fisheye'?r.rec.fishFlags:r.rec.flags;
+ put('warn',r.rec.size.join(' × ')+' · '+r.fits[0].state+(flags?' · '+flags:''));
+ for(const tr of $('rows').rows)tr.setAttribute('aria-current',String(tr.sectionRowIndex===index));
+ const j=r.grid[0]?0:1;
+ detail(r.grid[j]?r.grid[j].findIndex((v,i)=>v===r.max[j]&&active(i)):31);
+}
+for(const c of [$('c0'),$('c1')])c.onpointermove=c.onpointerdown=e=>{
+ const b=c.getBoundingClientRect(),x=Math.floor(((e.clientX-b.left)*720/b.width-10)/78),y=Math.floor(((e.clientY-b.top)*398/b.height-10)/54);
+ if(x>=0&&x<9&&y>=0&&y<7)detail(y*9+x);
+};
+groups.forEach((g,i)=>$('group').add(new Option(g[1],i)));
+$('next').onclick=()=>choose((index+1)%rows.length);
+$('group').onchange=load;$('clip').onchange=e=>choose(+e.target.value);
+$('own').oninput=()=>{
+ const current=$('method').value, control=$('method'), mode=$('own').value;
+ control.replaceChildren();
+ for(const m of Object.keys(records[names[0]].fits))if(m!==mode)change(control,m);
+ control.value=current===mode?(mode==='adaptive'?'fisheye':'adaptive'):current;
+ refresh();
+};
+for(const id of ['method','roi','depth','budget'])$(id).oninput=refresh;
+$('reset').onclick=()=>{$('depth').value=500;$('budget').value=10;$('roi').value='all';$('group').value='0';load()};
+const jump=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x)}catch{return ''}});
+const initialIndex=groups.findIndex(g=>g[0]===jump[0]&&(g[4]||'all')===(jump[7]||'all'));
+if(initialIndex>=0)$('group').value=String(initialIndex);
+load(initialIndex>=0);
+</script></body></html>

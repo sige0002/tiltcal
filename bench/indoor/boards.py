@@ -22,7 +22,7 @@ ARCHIVES = {
 }
 
 
-def detections(cache, id_, download):
+def detections(cache, id_, download, *, legacy_gray=False):
     name = f"fr{id_}_rgb_calibration.tgz"
     archive = cache / name
     if download and not archive.exists():
@@ -34,7 +34,12 @@ def detections(cache, id_, download):
         for frame in tar:
             if frame.name.endswith(".png"):
                 raw = tar.extractfile(frame).read()
-                gray = cv.imdecode(np.frombuffer(raw, dtype=np.uint8), cv.IMREAD_GRAYSCALE)
+                buf = np.frombuffer(raw, dtype=np.uint8)
+                if legacy_gray:
+                    gray = cv.imdecode(buf, cv.IMREAD_GRAYSCALE)
+                else:
+                    color = cv.imdecode(buf, cv.IMREAD_COLOR | cv.IMREAD_IGNORE_ORIENTATION)
+                    gray = cv.cvtColor(color, cv.COLOR_BGR2GRAY)
                 if gray is None or gray.shape != (480, 640):
                     raise ValueError(frame.name)
                 yield frame.name, corners(gray, (8, 6))
@@ -43,9 +48,14 @@ def detections(cache, id_, download):
 def measure(rows, views):
     xy, mask = split((8, 6))
     for r in rows:
+        if r.get("model") == "geo_radial":
+            # Its inverse-series convention is different from OpenCV Brown.
+            continue
         k = params(r)
+        if k and k[-1]:
+            raise ValueError("Expected Brown, pinhole or radial estimates")
         methods = [(r["method"], k)]
-        if r["method"] == "solve":
+        if r["method"] in ("solve", "adaptive"):
             methods.append(("uncorrected homography", None))
         for name, lens in methods:
             values = []
@@ -94,7 +104,12 @@ def measure(rows, views):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("cache", type=Path)
-    p.add_argument("--results", type=Path, default=HERE)
+    p.add_argument("--results", type=Path, default=HERE / "release")
+    p.add_argument(
+        "--legacy-gray",
+        action="store_true",
+        help="Reproduce the earlier direct grayscale PNG decoding",
+    )
     p.add_argument("--download", action="store_true")
     args = p.parse_args()
     cv.setNumThreads(1)
@@ -107,7 +122,11 @@ def main():
             for r in fits
             if r["cohort"] == "TUM" and r["sequence"].startswith("freiburg" + idx + "_")
         ]
-        out.extend(measure(rows, list(detections(args.cache, idx, args.download))))
+        out.extend(
+            measure(
+                rows, list(detections(args.cache, idx, args.download, legacy_gray=args.legacy_gray))
+            )
+        )
     dump(args.results / "board-errors.csv", out, out[0].keys())
 
 

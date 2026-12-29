@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>TiltCal · Stereo transfer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#f5f6f2;color:#142f38}
+main,header div{width:min(1060px,94%);margin:auto}
+header{background:#102b38;color:#fff}header div,.line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header div{padding:15px 0;color:#b6dcdd}header b{font-size:19px;color:#fbfdfd}header span,.line h2{flex:1}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:30px 0 10px;letter-spacing:-.9px}
+h2{font-size:19px;margin:0 0 8px}p{margin:6px 0 14px;color:#445f68}small{color:#455e65;font-size:13px}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+article,.cell{background:white;border:1px solid #d9e2e1;border-radius:12px;padding:16px;min-width:0}
+.cell{font-size:14px}.cell b{display:block;font:600 clamp(17px,2.3vw,24px) ui-monospace,monospace;color:#00685f;margin-top:5px;overflow-wrap:anywhere}
+button,select{font:inherit;color:inherit;border:1px solid #abc1c1;background:#fff;padding:6px;border-radius:7px;max-width:100%;cursor:pointer}
+button{background:#cdf6e8;color:#07443f;padding:7px 14px;font-size:14px;font-weight:650}
+.cols{display:grid;grid-template-columns:1.22fr 1fr;gap:13px;margin:15px auto}
+canvas{display:block;width:100%;height:auto;background:#102b38;border-radius:8px;margin:10px 0}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}th,td{text-align:right;padding:7px;border-bottom:1px solid #d8e2e0}
+th:first-child,td:first-child{text-align:left}td{font-size:14px}
+pre{font:14px/1.8 ui-monospace,monospace;background:#f2f6f4;color:#0a4a45;padding:12px;border-radius:8px;overflow:auto;user-select:all}
+#warn{color:#823400;background:#fff0d1;padding:12px 28px;border-radius:9px}#warn:empty{display:none}#point{font-size:14px;min-height:3em}.scroll{overflow-x:auto}#metric,#selected{font-size:14px}
+@media(max-width:830px){section{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}article,.cell{padding:12px}.line h2{flex-basis:100%}pre{font-size:12px}}
+</style>
+<header><div><b>TiltCal</b><span>Stereo transfer</span><button id="save">Save pair.json</button></div></header>
+<main><h1>Where should the other camera see the board?</h1>
+<p>Each test uses a pose fitted in one camera to predict corners in the other. The last fifth of the pairs stays out of calibration. Headline errors pool both directions in destination pixels.</p>
+<section>
+<div class="cell">Baseline<b id="baseline"></b></div>
+<div class="cell">Reserved pairs used<b id="views"></b></div>
+<div class="cell">Median error<b id="median"></b></div>
+<div class="cell">95th percentile<b id="p95"></b></div>
+</section>
+<div id="metric"></div><ul id="warn"></ul>
+<div class="cols">
+<article>
+<div class="line"><h2>Left → right</h2><select id="pick" aria-label="Reserved pair"></select></div>
+<canvas id="pixels" width="960" height="720" aria-label="Right image with projected and detected corners"></canvas>
+<small>Cyan dots show detected corners. Orange segments show prediction errors magnified <b id="gain"></b>. The error scale adjusts per image.</small>
+<p id="point" aria-live="polite"></p><p id="selected"></p>
+</article>
+<article>
+<h2>Right from left</h2>
+<p id="unit"></p>
+<pre id="matrix"></pre>
+<p>Multiply a 3D column vector in left-camera coordinates by the top-left rotation, then add the last column’s translation. Both cameras use X right, Y down and Z forward.</p>
+<p id="count"></p><p id="shift"></p><small>Both cameras must stay fixed relative to each other. Matching frame IDs cannot establish synchronization. Multiple corner orders are scored for each board, with no adjustment of the test transform.</small>
+</article>
+</div>
+<article><h2>All sampled pairs</h2><p>Development residuals are median errors against the initial consensus pose. Reserved rows show transfer errors after the final fit. Turns indicate rotation of the right corner ordering.</p>
+<div class="scroll"><table><thead><tr><th>Pair</th><th>Role</th><th>Right order</th><th>Median (px)</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div></article>
+<p>Errors include corner localization, intrinsics and board pose errors. Additional checks are needed for depth, changing poses or robot-base coordinates.</p></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v;
+const data=JSON.parse($('data').textContent), rows=data.views, err=data.error_px, pick=$('pick');
+const valid=rows.filter(r=>r.projected), f=x=>x==null?'—':x.toLocaleString('en',{maximumSignificantDigits:5});
+put('baseline',f(data.baseline)+' '+data.translation_unit);
+put('views',valid.length+' / '+data.reserved);
+for(const k of ['median','p95'])put(k,err?f(err[k])+' px':'—');
+put('metric',data.status+' · '+data.checks+' transfers · maximum '+(err?f(err.maximum)+' px':'—')+(data.budget_px==null?'':' · budget '+data.budget_px+' px'));
+put('count','Used '+data.fit_indices.length+' of '+(rows.length-data.reserved)+' development pairs. Consensus limit '+f(data.fit_limit_px)+' px.');
+put('matrix',data.right_from_left.map(row=>row.map(v=>v.toFixed(6).padStart(11)).join(' ')).join('\n'));
+put('unit',data.square_mm==null?'Translation in board squares. Measure the printed pitch for millimeters.':'Translation in mm · measured pitch '+data.square_mm+' mm.');
+const plausible=(data.shift_tests||[]).filter(r=>r.plausible);
+if(plausible.length)put('shift','Alternative right pairings · '+plausible.map(r=>(r.offset>0?'+':'')+r.offset+' sample, baseline '+f(r.baseline)+' '+data.translation_unit+', p80 '+f(r.p80_px)+' px').join(' · '));
+for(const s of data.warnings){const li=document.createElement('li');li.textContent=s;$('warn').append(li)}
+for(const r of rows){
+ const tr=$('rows').insertRow();
+ for(const v of [r.left+' / '+r.right,r.role,r.right_turns!=null?r.right_turns*90+'°':'—',f(r.seed_error_px??r.left_to_right_px?.median),r.reason||(r.role==='fit'?'used':'left → right')])tr.insertCell().textContent=v;
+}
+valid.forEach((v,i)=>pick.add(new Option((v.index+1)+' · '+v.right,i)));
+const cv=$('pixels'),[w,h]=data.cameras[1].image_size;
+cv.height=Math.max(1,Math.min(2560,Math.round(cv.width*h/w)));
+const ctx=cv.getContext('2d'),pos=p=>[(p[0]+.5)*cv.width/w,(p[1]+.5)*cv.height/h];
+function note(r,i){
+ const a=r.observed[i],b=r.projected[i];
+ put('point','Observed ('+a.map(f).join(', ')+') · predicted ('+b.map(f).join(', ')+') · '+f(Math.hypot(a[0]-b[0],a[1]-b[1]))+' px');
+}
+function paint(){
+ const r=valid[+pick.value];
+ ctx.clearRect(0,0,cv.width,cv.height);
+ if(!r){pick.disabled=true;put('point','No usable reserved pair.');put('gain','—');return}
+ const gain=Math.min(100,.05*Math.min(w,h)/Math.max(1e-6,r.left_to_right_px.maximum));put('gain',f(gain)+'×');
+ let largest=-1,worst=0;
+ r.observed.forEach((a,i)=>{
+   const b=r.projected[i],[x,y]=pos(a),[u,v]=pos(b),e=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   if(e>largest){largest=e;worst=i}
+   ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle='#ff936b';ctx.moveTo(x,y);ctx.lineTo(x+(u-x)*gain,y+(v-y)*gain);ctx.stroke();
+   ctx.beginPath();ctx.fillStyle='#45ded4';ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+ });
+ note(r,worst);put('selected','Max left → right '+f(r.left_to_right_px.maximum)+' px · right → left '+f(r.right_to_left_px.maximum)+' px');
+}
+cv.onpointermove=cv.onpointerdown=e=>{
+ const r=valid[+pick.value];if(!r)return;
+ const rect=cv.getBoundingClientRect();let best=22;
+ r.observed.forEach((p,i)=>{
+   const [x,y]=pos(p),d=Math.hypot(x*rect.width/cv.width+rect.left-e.clientX,y*rect.height/cv.height+rect.top-e.clientY);
+   if(d<best){best=d;note(r,i)}
+ });
+};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='pair.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+pick.onchange=paint;paint();
+</script></html>

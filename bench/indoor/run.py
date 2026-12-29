@@ -13,10 +13,13 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 GROUPS = ("ath", "ch", "mono", "even", "vi", "later", "droid", "euroc", "tum")
 EXTRA = ("FULL", "RELAX", "FISH")
+STRESS = {"ch": ["LOWG"], "even": ["FULLG"], "vi": ["FISHR", "FISHG"], "later": ["FISHR", "FISHG"]}
 ENV = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
 
 
 def runs(args, group):
+    if args.stage == "stress":
+        return STRESS.get(group, [])
     if args.stage == "release":
         return ["adaptive"]
     if args.stage == "angular":
@@ -86,7 +89,9 @@ def command(args, src, method):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("stage", choices=("history", "release", "controls", "wide", "angular"))
+    parser.add_argument(
+        "stage", choices=("history", "release", "controls", "wide", "angular", "stress")
+    )
     parser.add_argument("--first", type=Path)
     parser.add_argument("--second", type=Path)
     parser.add_argument("--colmap", default="colmap")

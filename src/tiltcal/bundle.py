@@ -9,7 +9,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .adjust import Lens, _derivatives, _sum, fit, focal_sensitivity, project
-from .diagnostics import capture_guidance, check_projection
+from .diagnostics import _CORNER_WARNINGS, capture_guidance, check_projection
 from .matches import sample
 from .reconstruct import distortion_grid, errors, grow, starts, unwarp
 from .solver import Insufficient
@@ -85,7 +85,7 @@ def _initialize(xy, size, facts):
     return state, mask, xy
 
 
-def _reserved(state, xy, mask):
+def _reserved(state, xy, mask, size):
     """Fit only reserved landmarks with the training cameras held fixed."""
     i, j0 = np.nonzero(mask)
     tracks, j = np.unique(j0, return_inverse=True)
@@ -97,7 +97,16 @@ def _reserved(state, xy, mask):
         residual = target - project(cam, state.lens)
         d2 = (residual**2).sum(1)
         if it == 6:
-            return np.where(cam[:, 2] > 1e-6, np.sqrt(d2), 1e3)
+            # Model scores and the invalid-depth penalty stay in working
+            # pixels. Only the displayed residual uses stored-image units.
+            front = cam[:, 2] > 1e-6
+            working = np.where(front, np.sqrt(d2), 1e3)
+            scale = np.asarray(size) / state.lens.size
+            if scale[0] == scale[1]:
+                return working, np.median(working) * scale[0]
+            native = np.linalg.norm(residual * scale, axis=1)
+            penalty = 1e3 * max(size) / state.lens.scale
+            return working, np.median(np.where(front, native, penalty))
         cam[:, 2] = np.maximum(cam[:, 2], 1e-6)
         jac = _derivatives(cam, state.lens, 0)[0][:, :, 3:] @ R
         jt = jac.transpose(0, 2, 1) / (1 + d2[:, None, None])
@@ -120,7 +129,6 @@ def _models(seed, xy, mask, size, *, solver=fit):
     reserved &= reserved.sum(0) >= 3
     if reserved.sum() < 18:
         raise Insufficient("Too few tracks to compare camera models.")
-    ratio = max(size) / seed.lens.scale
     ranking = []
 
     fov = hasattr(seed.lens, "native")
@@ -135,7 +143,7 @@ def _models(seed, xy, mask, size, *, solver=fit):
         models = {6: "Equidistant · k1 k2 k3"}
     for count, name in models.items():
         trial = solver(initialize(count), xy, training, count=count, steps=24, sigma=0.55)
-        d = _reserved(trial, xy, reserved)
+        d, median_px = _reserved(trial, xy, reserved, size)
         if not np.isfinite(d).all():
             raise Insufficient("Unstable reserved depths.")
         # Soft clipping makes the comparison less sensitive to moving objects.
@@ -149,7 +157,7 @@ def _models(seed, xy, mask, size, *, solver=fit):
                 lens_dof=count,
                 heldout_count=len(d),
                 heldout_tracks=int(reserved.any(0).sum()),
-                heldout_median_px=float(np.median(d) * ratio),
+                heldout_median_px=float(median_px),
             )
         )
     ranking.sort(key=lambda r: r["score"])
@@ -199,7 +207,8 @@ def _report(seed, mask, xy, size, facts, *, solver=fit):
         observations=int(m.sum()),
         tilt_std_deg=tilt.tolist(),
     )
-    points = [(xy[f, m[f]] + 0.5) * (np.array(size) / lens.size) - 0.5 for f in idx]
+    scale = np.asarray(size) / lens.size
+    points = [(xy[f, m[f]] + 0.5) * scale - 0.5 for f in idx]
     coverage, guidance = capture_guidance(points, size, turn)
     guidance.append("Translate while turning and keep static objects at different depths in view.")
     flags = []
@@ -227,23 +236,23 @@ def _report(seed, mask, xy, size, facts, *, solver=fit):
         flags.append("Only one initialization succeeded.")
     if not 0.30 < lens.f / lens.scale < 2.6 or max(abs(lens.dx), abs(lens.dy)) > 0.07 * lens.scale:
         flags.append("Extreme intrinsics. Check the crop, field of view and lens model.")
+    params = _native(lens, size)
     if not lens.covers_sensor():
-        if hasattr(lens, "k3"):
-            flags.append("Fisheye image corners outside the invertible forward region.")
-        elif hasattr(lens, "native"):
-            flags.append(
-                "A corner is beyond the forward FOV hemisphere. Only use invertible pixels."
-            )
-        else:
-            flags.append("Radial projection folds before reaching the image corners.")
+        flags.append(_CORNER_WARNINGS[len(params)])
     if np.median(v) * lens.scale / max(size) > 0.9:
         flags.append("Large residuals. Check scene motion, rolling shutter or distortion.")
+    # Warnings use the original working-pixel threshold. Under a nonuniform
+    # resize the displayed norm needs both components in stored pixels.
+    if scale[0] != scale[1]:
+        i, j = np.nonzero(m)
+        cam = np.einsum("nij,nj->ni", state.R[i], state.X[j]) + state.t[i]
+        v = np.linalg.norm((project(cam, lens) - xy[i, j]) * scale, axis=1)
     return dict(
         geometry="bundle",
         width=size[0],
         height=size[1],
         model_name=ranking[0]["name"],
-        params=_native(lens, size),
+        params=params,
         median_px=float(np.median(v)),
         p90_px=float(np.percentile(v, 90)),
         candidates=ranking,

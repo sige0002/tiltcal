@@ -10,6 +10,7 @@
 @media(max-width:780px){.cols{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr;gap:8px}.metric,article,aside{padding:12px}header span{font-size:12px}}
 #warnings:empty{display:none}#warnings{font-size:14px;color:#803e19;background:#fff4d9;border-radius:7px;padding:10px 12px 10px 32px}#extra{font-size:14px;color:#295752}#lens{overflow-wrap:anywhere}canvas{touch-action:pan-y}button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #00817a}article,aside{min-width:0}#cursor{display:block;margin-top:8px;overflow-wrap:anywhere;user-select:all;font-size:13px}td{overflow-wrap:anywhere}tr[tabindex]{cursor:pointer}tr[tabindex]:hover,tr[tabindex]:focus{background:#e5faf2}
 #target{margin:15px 0 19px;border:1px solid #c3dcd5;border-radius:9px;padding:12px 16px;background:#edf9f5}#target p{max-width:none;margin:6px 0;font-size:14px}.metric small{font:15px system-ui,sans-serif}#baseline{font-weight:600}
+#choice{margin-bottom:12px;font-size:14px}#choice select{max-width:100%}#rule{margin-top:4px;color:#496067;font-size:13px}#cmds{font-size:13px;line-height:1.45;margin-top:9px}#cmds label{display:block;font-size:13px;margin-top:6px}#cmds input{max-width:1.2em}#cursor{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -29,12 +30,13 @@
 <div class="cols">
 <article>
 <div class="tools"><h2>Where errors occur</h2><select aria-label="Show board view" id="frame"></select></div>
+<div id="choice" hidden><label>Color by <select id="metric"><option value="error">Primary error</option><option value="delta">Lens disagreement</option></select></label><div id="rule"></div></div>
 <canvas id="map" width="960" height="720" role="img" aria-label="Measured positions colored by error on the image plane"></canvas>
 <div class="legend">0<span class="ramp"></span><span id="end"></span></div>
 <small>White rings mark errors over budget. In one view, pale crosses mark pose inputs. The two arrows show the board’s local axes.</small>
-<p id="point" aria-live="polite">Move over a point or tap it for its measured error.</p><div id="extra"></div><code id="cursor"></code>
+<p id="point" aria-live="polite">Move over a point or tap it for its measured error.</p><div id="extra"></div><div id="cmds" hidden>Click a location in this image for a command that maps it to this board plane.<label><input type="checkbox" id="policy"> Use OpenPI PIL 224 × 224 input pixels</label><code id="cursor"></code></div>
 </article>
-<aside><h2>View details</h2><p id="meta"></p><table><thead><tr><th>Point (px)</th><th id="unit"></th><th>Error (px)</th></tr></thead><tbody id="rows"></tbody></table><p>Up to eight largest errors in this selection. All checks and plane poses are in the JSON.</p><h2>Source lens</h2><p id="lens"></p></aside>
+<aside><h2>View details</h2><p id="meta"></p><table><thead><tr><th>Point (px)</th><th id="unit"></th><th>Error (px)</th></tr></thead><tbody id="rows"></tbody></table><p>Up to eight points with the largest selected values. The table always shows primary errors. All checks and plane poses are in the JSON.</p><h2>Source lens</h2><p id="lens"></p></aside>
 </div>
 <p class="note">The checks cover these observations on a plane. A new pose is fitted per image, which can absorb some lens errors. The results do not establish accuracy in depth or in the robot base frame. Use a separate recording with unchanged resolution, crop, focus and zoom.</p>
 </main>
@@ -61,6 +63,7 @@ if(data.target){
 if (data.paired) {
  const p=data.paired;
  el('pair').hidden=false;
+ el('choice').hidden=false;
  set('common',p.checks+' shared points in '+p.views+' of '+data.sampled+' views · '+data.unit);
  for(const [caption,used,err] of [['Primary',data.usable,p.primary_error],['Other',p.other_usable,p.other_error]]){
   const row=el('pairs').insertRow();
@@ -76,9 +79,30 @@ set('note',data.status==='insufficient'?'No usable checks. Confirm the grid dime
 menu.add(new Option('All views',-1));
 data.views.forEach((v,i)=>menu.add(new Option((i+1)+' · '+v.frame+(v.reason?' (unused)':''),i)));
 const previews=new Map();
-let points=[];
+let points=[],selected=null;
+function command(){
+ if(!selected){set('cursor','');return}
+ let [x,y]=selected, args='';
+ if(el('policy').checked){
+   const [w,h]=dims, factor=Math.max(w/224,h/224), W=Math.trunc(w/factor), H=Math.trunc(h/factor);
+   if(!W||!H){set('cursor','No content at this size.');return}
+   x=((x+.5)*W/w+Math.floor((224-W)/2)-.5).toFixed(6);
+   y=((y+.5)*H/h+Math.floor((224-H)/2)-.5).toFixed(6);
+   args=' --letterbox 224 224';
+ }
+ set('cursor','tiltcal points checks.json --view '+(+menu.value+1)+args+' --uv '+x+' '+y);
+}
+el('policy').onchange=command;
+function readings(row){
+ return (row.result?.checks||[]).map((p,i)=>{
+  const alt=row.comparison?.checks[i];
+  return {...p,frame:row.frame,other:alt?.error,delta:alt?Math.hypot(p.measured[0]-alt.measured[0],p.measured[1]-alt.measured[1]):null};
+ });
+}
+const common=data.views.flatMap(readings).filter(p=>p.delta!=null).map(p=>p.delta).sort((a,b)=>a-b);
+const deltaCap=Math.max(1e-8,common[Math.floor(.95*(common.length-1))]||0);
 function details(p){
- set('point',p.frame+' · ('+p.pixel.map(v=>v.toFixed(1)).join(', ')+') px · expected ('+p.expected.map(v=>v.toFixed(2)).join(', ')+') · measured ('+p.measured.map(v=>v.toFixed(2)).join(', ')+') · error '+label(p.error)+' · '+p.error_px.toFixed(3)+' px'+(p.other!=null?' · comparison '+label(p.other):'')+(p.outside_fit_hull?' · outside fit hull':''));
+ set('point',p.frame+' · ('+p.pixel.map(v=>v.toFixed(1)).join(', ')+') px · expected ('+p.expected.map(v=>v.toFixed(2)).join(', ')+') · measured ('+p.measured.map(v=>v.toFixed(2)).join(', ')+') · error '+label(p.error)+' · '+p.error_px.toFixed(3)+' px'+(p.other!=null?' · other error '+label(p.other)+' · XY disagreement '+label(p.delta):'')+(p.outside_fit_hull?' · outside fit hull':''));
 }
 function inputs(r){
  const pixel=p=>[(p[0]+.5)*scale,(p[1]+.5)*canvas.height/dims[1]];
@@ -97,8 +121,12 @@ function inputs(r){
 }
 function paint(){
  const index=Number(menu.value),v=data.views[index],r=v?.result;
- points=(index<0?data.views:[v]).flatMap(row=>(row.result?.checks||[]).map((p,i)=>({...p,frame:row.frame,other:row.comparison?.checks[i]?.error}))).sort((a,b)=>a.error-b.error);
- set('cursor','');
+ const metric=el('metric').value, delta=metric==='delta';
+ const ceiling=delta?deltaCap:cap;
+ points=(index<0?data.views:[v]).flatMap(readings).filter(p=>p[metric]!=null).sort((a,b)=>a[metric]-b[metric]);
+ set('end',points.length?label(ceiling)+' +':'No points');
+ set('rule',delta?'Distance between the two XY predictions on shared points. Agreement can hide a common error. White rings still mark the primary error budget.':'Distance from each primary prediction to its held-out board corner.');
+ selected=null;el('cmds').hidden=!r;command();
  ctx.clearRect(0,0,canvas.width,canvas.height);
  if(v?.preview_jpeg){
    let im=previews.get(index);
@@ -116,7 +144,7 @@ function paint(){
  for(let i=1;i<=9;i++){const x=canvas.width*i/10,y=canvas.height*i/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke()}
  const color=[ [66,222,211],[255,231,159],[255,121,85] ];
  for(const p of points){
-  const f=Math.min(2,2*p.error/cap),a=Math.min(1,Math.floor(f));
+  const f=Math.min(2,2*p[metric]/ceiling),a=Math.min(1,Math.floor(f));
   ctx.fillStyle='rgb('+color[a].map((v,i)=>Math.round(v+(f-a)*(color[a+1][i]-v))).join(',')+')';
   ctx.beginPath();ctx.arc((p.pixel[0]+.5)*scale,(p.pixel[1]+.5)*scale,points.length>100?4:7,0,2*Math.PI);ctx.fill();
   if(data.budget_mm!=null&&p.error>data.budget_mm){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()}
@@ -128,14 +156,14 @@ function paint(){
   const row=tbody.insertRow();row.tabIndex=0;row.onfocus=row.onclick=()=>details(p);for(const value of [p.pixel.map(Math.round).join(', '),p.error.toPrecision(3),p.error_px.toFixed(2)]) row.insertCell().textContent=value;
  }
 }
-menu.onchange=paint;
+menu.onchange=paint;el('metric').onchange=paint;
 canvas.onpointermove=canvas.onpointerdown=e=>{
  let best=25,hit; const b=canvas.getBoundingClientRect();
  for(const p of points){const d=Math.hypot((p.pixel[0]+.5)*b.width/dims[0]+b.left-e.clientX,(p.pixel[1]+.5)*b.height/dims[1]+b.top-e.clientY);if(d<best){best=d;hit=p}}
  if(hit)details(hit);
  if(e.type==='pointerdown'&&+menu.value>=0&&data.views[+menu.value].result){
   const x=Math.min(dims[0]-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*dims[0]))), y=Math.min(dims[1]-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*dims[1])));
-  set('cursor','tiltcal points checks.json --view '+(+menu.value+1)+' --uv '+x+' '+y);
+  selected=[x,y];command();
  }
 };
 el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='checks.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};

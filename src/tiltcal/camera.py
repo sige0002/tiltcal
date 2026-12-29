@@ -39,6 +39,34 @@ def _fov_factor(omega):
     return omega if abs(omega) < 1e-8 else 2 * np.tan(omega / 2)
 
 
+def _angular_inverse(uv, k, d):
+    """Invert the first increasing branch, up to but excluding grazing rays.
+
+    The distorted radius can exceed pi/2 even at a forward incidence angle.
+    Clipping that radius before inversion gives incorrect edge directions.
+    """
+    xy = (uv - k[:2, 2]) / k.diagonal()[:2]
+    rho = np.hypot(*xy.T)
+    end = np.arctan(_radial_limit("equidistant", d))
+
+    def project_angle(t):
+        u = t * t
+        return t * (1 + u * (d[0] + u * (d[1] + u * (d[2] + u * d[3]))))
+
+    bound = project_angle(end)
+    valid = rho < bound - 8 * np.spacing(bound)
+    low = np.zeros_like(rho)
+    high = np.full_like(rho, end)
+    for _ in range(58):
+        mid = 0.5 * (low + high)
+        lower = project_angle(mid) < rho
+        low = np.where(lower, mid, low)
+        high = np.where(lower, high, mid)
+    factor = _ratio(np.tan(mid), rho)
+    factor[~valid] = np.nan
+    return xy * factor[:, None]
+
+
 def _radial_limit(model, distortion):
     """First stationary point or pole on the central radial branch, in ray units."""
     if model == "fov":
@@ -215,7 +243,7 @@ class Camera:
                 p = p * _ratio(np.tan(omega * r), _fov_factor(omega) * r)
                 p[r[:, 0] * abs(omega) >= np.pi / 2] = np.nan
         elif self.model == "equidistant":
-            p = cv.fisheye.undistortPoints(uv[:, None], k, d)[:, 0]
+            p = _angular_inverse(uv, k, d)
         else:
             from .diagnostics import _undistort
 
@@ -228,6 +256,10 @@ class Camera:
         p = self._inverse(uv)
         if self.model == "fov" and not np.isfinite(p).all():
             raise ValueError("FOV pixel beyond the forward hemisphere")
+        if self.model == "equidistant" and not np.isfinite(p).all():
+            raise ValueError(
+                "Fisheye inversion outside the forward hemisphere or beyond a radial fold"
+            )
         # Multiple roots can reproject to the same pixel. Reject an inverse
         # beyond the first radial turning point even if its residual is zero.
         if self.model != "fov" and np.any(self.distortion):

@@ -28,9 +28,7 @@ def _sources(args):
         from .work_demo import sequence
 
         if args.compare or args.start or args.duration or args.geometry == "plane":
-            raise ValueError(
-                "Use demo with bundle, scene or auto, without a time range or external reference"
-            )
+            raise ValueError("Use demo without plane mode, a time range or an external reference")
         return {
             "Orbit · simulated": sequence(args.frames),
             "Fixed · simulated": sequence(args.frames, fixed=True),
@@ -50,6 +48,11 @@ def main(argv=None, *, guided=False):
         choices=("adaptive", "guided", "fov", "fisheye", "bundle", "scene", "plane", "auto"),
         default="adaptive" if guided else "scene",
         help="adaptive for image-based lens selection, guided for mild distortion, fov for wide lenses, fisheye for equidistant, bundle for sparse multiview calibration, scene for pairwise geometry, plane for a tilted surface, auto for scene or plane",
+    )
+    p.add_argument(
+        "--initial-focal-ratio",
+        type=float,
+        help="try an extra focal length divided by the long edge (0.1 to 5), for adaptive, guided, fov or fisheye",
     )
     p.add_argument(
         "--check-gray",
@@ -103,13 +106,22 @@ def main(argv=None, *, guided=False):
             "fisheye",
             "bundle",
         ):
-            raise ValueError("--check-gray requires --geometry adaptive, bundle, fov or guided")
+            raise ValueError(
+                "--check-gray requires --geometry adaptive, guided, fov, fisheye or bundle"
+            )
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise ValueError("Choose an empty --out folder")
         if args.native_size and (
             args.geometry not in ("adaptive", "guided", "fov", "fisheye") or args.inputs == ["demo"]
         ):
-            raise ValueError("--native-size is for adaptive, guided or fov footage")
+            raise ValueError("--native-size is for adaptive, guided, fov or fisheye footage")
+        if args.initial_focal_ratio is not None and (
+            args.geometry not in ("adaptive", "guided", "fov", "fisheye")
+            or not 0.1 <= args.initial_focal_ratio <= 5
+        ):
+            raise ValueError(
+                "Use --initial-focal-ratio 0.1 to 5 with adaptive, guided, fov or fisheye"
+            )
         sources, topics = _sources(args)
         session = analyze_many(
             sources,
@@ -123,6 +135,11 @@ def main(argv=None, *, guided=False):
             reference=args.compare,
             start=args.start,
             duration=args.duration,
+            **(
+                {"initial_focal_ratio": args.initial_focal_ratio}
+                if args.initial_focal_ratio is not None
+                else {}
+            ),
             **({"native_size": args.native_size} if args.native_size else {}),
         )
         if args.inputs == ["demo"] and not topics:

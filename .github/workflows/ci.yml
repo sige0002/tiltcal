@@ -28,8 +28,16 @@ jobs:
       - run: python bench/summary.py
       - run: tiltcal work demo --frames 16 --out demo-work
       - run: test -s demo-work/report.html && test -s demo-work/session.json
-      - run: sha256sum -c bench/work/frozen.sha256
       - run: python bench/work/summary.py
-      - run: sha256sum -c bench/bundle/release.sha256
       - run: python bench/bundle/summary.py
       - run: python bench/bundle/chart.py && git diff --exit-code docs/bundle.svg
+      - run: tiltcal solve demo --frames 12 --out demo-solve
+      - run: test -s demo-solve/report.html && test -s demo-solve/cam-01/result.json
+      - if: matrix.python == '3.12'
+        run: |
+          sha256sum -c bench/indoor/release.sha256
+          python bench/indoor/score.py
+          python bench/indoor/release.py
+          python bench/indoor/regions.py
+          python bench/indoor/explorer.py
+          python bench/indoor/check_counts.py

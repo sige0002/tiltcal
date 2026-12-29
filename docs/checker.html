@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TiltCal · 9 × 6 inner corners</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f2;font:16px/1.5 system-ui,sans-serif;color:#142f38}
+header,main{width:min(980px,94vw);margin:22px auto}
+h1{font-size:clamp(24px,4vw,38px);line-height:1.1;letter-spacing:-.9px}
+p{max-width:82ch}a{color:#005953}button{background:#065e59;color:#fff;font:inherit;border:none;border-radius:7px;cursor:pointer;padding:8px 17px;margin-right:12px}
+svg{width:100%;display:block;background:white}
+code{background:#fff;border-radius:8px;padding:12px;display:block;margin:10px 0;overflow-wrap:anywhere}
+@page{size:A4 landscape;margin:0}
+@media print{
+ html,body,main{width:297mm;height:209mm;margin:0;background:white}
+ header{display:none}
+ svg{width:297mm;height:209mm}
+}
+</style>
+</head><body>
+<header><a href="https://github.com/sige0002/tiltcal">TiltCal</a>
+<h1>Print a calibration board</h1>
+<p>Use A4 landscape at 100% with browser headers and footers off. Mount the sheet flat and leave the white margin visible. Measure the printed width and height. Divide by 10 and 7 respectively to check the square pitch in both directions. If they differ, check the print settings before calibration.</p>
+<button onclick="window.print()">Print board</button><a href="checker.pdf">Download A4 PDF</a>
+<p>This pattern has 9 × 6 inner corners. Capture at least 40 frames with a mixture of tilts, distances and center and edge placements. Keep the camera settings fixed and reserve a second recording for checking.</p>
+<code>tiltcal target board.mp4 --grid 9 6 --out lens<br>tiltcal verify lens/result.json second.mp4 --grid 9 6 --out check</code>
+<p>Pass <code style="display:inline;padding:3px">--square-mm 20</code> only if a measured square is 20 mm. Otherwise use the measured value or keep the default unit of squares.</p>
+</header>
+<main>
+<svg viewBox="0 0 297 209" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calibration board with ten columns and seven rows, 20 mm squares">
+<rect width="297" height="209" fill="#fff"/>
+<g transform="translate(48.5 34.5)"><path fill="black" d="M0 0h20v20h-20zM40 0h20v20h-20zM80 0h20v20h-20zM120 0h20v20h-20zM160 0h20v20h-20zM20 20h20v20h-20zM60 20h20v20h-20zM100 20h20v20h-20zM140 20h20v20h-20zM180 20h20v20h-20zM0 40h20v20h-20zM40 40h20v20h-20zM80 40h20v20h-20zM120 40h20v20h-20zM160 40h20v20h-20zM20 60h20v20h-20zM60 60h20v20h-20zM100 60h20v20h-20zM140 60h20v20h-20zM180 60h20v20h-20zM0 80h20v20h-20zM40 80h20v20h-20zM80 80h20v20h-20zM120 80h20v20h-20zM160 80h20v20h-20zM20 100h20v20h-20zM60 100h20v20h-20zM100 100h20v20h-20zM140 100h20v20h-20zM180 100h20v20h-20zM0 120h20v20h-20zM40 120h20v20h-20zM80 120h20v20h-20zM120 120h20v20h-20zM160 120h20v20h-20z"/></g>
+<g font-family="sans-serif" fill="#111" font-size="3.1">
+<text x="48.5" y="12">TiltCal   /   9 × 6 inner corners</text>
+<text x="248.5" y="12" text-anchor="end">A4  ·  100%</text>
+<text x="148.5" y="198" text-anchor="middle">Measure both axes before use. Nominal size 200 × 140 mm. Square pitch 20 mm.</text>
+</g></svg>
+</main></body></html>

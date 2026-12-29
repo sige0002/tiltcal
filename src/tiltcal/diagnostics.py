@@ -5,6 +5,13 @@ from __future__ import annotations
 import cv2 as cv
 import numpy as np
 
+_CORNER_WARNINGS = {
+    5: "A corner is beyond the forward FOV hemisphere. Only use invertible pixels.",
+    6: "Radial projection folds before reaching the image corners.",
+    8: "Fisheye image corners outside the invertible forward region.",
+}
+_CORNER_FAILURE = "Lens inversion failed at a corner. Avoid exporting edge rays."
+
 
 def _grid(width, height):
     mesh = np.meshgrid(np.linspace(0.1, 0.9, 9), np.linspace(0.1, 0.9, 7))
@@ -32,22 +39,16 @@ def _rays(pixels, K, D):
     return values
 
 
-def _fov_camera(params, size):
+def _wide_camera(params, size):
     from .camera import Camera
 
-    return Camera.read(dict(params=params, distortion_model="fov", width=size[0], height=size[1]))
+    model = {5: "fov", 8: "equidistant"}[len(params)]
+    return Camera.read(dict(params=params, distortion_model=model, width=size[0], height=size[1]))
 
 
 def rays(params, size):
-    if len(params) == 8:
-        from .camera import Camera
-
-        lens = Camera.read(
-            dict(params=params, distortion_model="equidistant", width=size[0], height=size[1])
-        )
-        return lens.rays(_grid(*size))[:, :2]
-    if len(params) == 5:
-        return _fov_camera(params, size).rays(_grid(*size))[:, :2]
+    if len(params) in (5, 8):
+        return _wide_camera(params, size).rays(_grid(*size))[:, :2]
     fx, fy, cx, cy, k1, k2 = params
     K = np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]])
     return _rays(_grid(*size), K, np.array([k1, k2, 0.0, 0.0]))
@@ -94,8 +95,12 @@ def check_projection(result, *, depth_mm=500.0, budget_mm=None, reference=None):
     corners = np.array(
         [[0.0, 0.0], [0.0, size[1] - 1.0], [size[0] - 1.0, 0.0], [size[0] - 1.0, size[1] - 1.0]]
     )
+    # The first and last stored pixel centers can lie outside the footprint
+    # of the working image's corner centers after half-pixel rescaling.
     try:
-        if len(params) == 6:
+        if len(params) in (5, 8):
+            _wide_camera(params, size).rays(corners)
+        else:
             fx, fy, cx, cy, k1, k2 = params
             _rays(
                 corners,
@@ -103,7 +108,9 @@ def check_projection(result, *, depth_mm=500.0, budget_mm=None, reference=None):
                 np.array([k1, k2, 0.0, 0.0]),
             )
     except ValueError:
-        errors.append("Lens inversion failed at a corner. Avoid exporting edge rays.")
+        flags = result.get("flags", ())
+        if _CORNER_WARNINGS[len(params)] not in flags and _CORNER_FAILURE not in flags:
+            errors.append(_CORNER_FAILURE)
     if ref is not None:
         out["reference"] = _distances(base, [ref], depth_mm)
     trials = result["sensitivity"]
@@ -114,7 +121,7 @@ def check_projection(result, *, depth_mm=500.0, budget_mm=None, reference=None):
         if len(params) == 5:
             # DSO's focal parameters depend on omega. Compare center derivatives
             # as in the gray probe, while keeping parameter_ranges in raw units.
-            focal = np.array([_fov_camera(k, size).focal for k in all_k])
+            focal = np.array([_wide_camera(k, size).focal for k in all_k])
         df = float(np.max(abs(focal / focal[0] - 1)))
         out["max_focal_change_pct"] = 100 * df
         if df > 0.05 and result.get("geometry") != "plane":
