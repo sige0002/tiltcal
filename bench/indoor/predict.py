@@ -1,4 +1,4 @@
-"""Run guided calibration on image folders, without access to a reference."""
+"""Run adaptive calibration on image folders, without access to a reference."""
 
 import argparse
 import json

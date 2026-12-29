@@ -25,7 +25,7 @@ def main(argv=None):
 
         return work_main(argv[1:], guided=argv[0] == "solve")
     p = argparse.ArgumentParser(
-        description="Recover camera intrinsics from views of a textured flat surface. For ordinary scenes or multiple cameras, run tiltcal work --help."
+        description="Recover camera intrinsics from views of a textured flat surface. Run tiltcal solve --help for ordinary scenes or multiple cameras. Run tiltcal verify --help for independent board checks."
     )
     p.add_argument("source", help="directory of stills, video file, or 'demo' for generated images")
     p.add_argument("--out", type=Path, default=Path("result"), help="new or empty output directory")

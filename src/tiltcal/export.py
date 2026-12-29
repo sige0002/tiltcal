@@ -5,6 +5,8 @@ import numpy as np
 
 def camera_info(result, *, crop=None, resize=None):
     """Return raw plumb_bob coefficients. Coordinates have integer pixel centers."""
+    if result.get("distortion_model") == "fov":
+        raise ValueError("FOV is not a plumb_bob lens. Rectify with Camera.rectification first.")
     w, h = int(result["width"]), int(result["height"])
     fx, fy, cx, cy, k1, k2 = map(float, result["params"])
     if crop is not None:

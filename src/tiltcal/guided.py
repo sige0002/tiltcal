@@ -185,22 +185,41 @@ def _estimate(images, size, facts):
     return result
 
 
-def estimate(source, *, depth_mm=500.0, budget_mm=None, reference=None):
+def estimate(source, *, geometry="guided", depth_mm=500.0, budget_mm=None, reference=None):
     """Fit first. The optional calibration is used only to compare rays afterwards."""
     if depth_mm is None or any(
         not np.isfinite(v) or v <= 0 for v in (depth_mm, budget_mm) if v is not None
     ):
         raise ValueError("Depth and optional budget must be positive and finite")
     names = []
-    facts = {"pipeline": "guided", "center_prior_fraction": 0.075}
+    if geometry not in ("adaptive", "guided", "fov"):
+        raise ValueError("solve geometry must be adaptive, guided or fov")
+    facts = {"pipeline": geometry, "center_prior_fraction": 0.075}
     try:
         images, names, size = sample(source)
-        result = _estimate(images, size, facts)
+        profile = None
+        if geometry == "adaptive":
+            from .fov import choose
+
+            profile = choose(images, facts)
+            facts["pipeline"] = "fov" if profile is not None else "guided"
+            facts["automatic_selection"] = True
+        if facts["pipeline"] == "fov":
+            from .fov import estimate as wide
+
+            result = wide(images, size, facts, profile)
+            if facts.get("curvature_gain", 0) < 0.08:
+                result["flags"].append("Weak evidence for strong curvature. Inspect another clip.")
+        else:
+            result = _estimate(images, size, facts)
+            if facts.get("initial_curvature", 0) >= 1.35:
+                result["flags"].append("Ambiguous curvature. Compare FOV on independent points.")
+
     except (Insufficient, np.linalg.LinAlgError) as exc:
         return dict(
             schema="tiltcal.work.v1",
             status="insufficient",
-            geometry="bundle",
+            geometry="fov" if facts["pipeline"] == "fov" else "bundle",
             frames=names,
             evidence=facts,
             params=None,

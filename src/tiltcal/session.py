@@ -112,7 +112,7 @@ def save_session(session, directory):
         (dest / "result.json").write_text(
             json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8"
         )
-        if result["status"] == "candidate":
+        if result["status"] == "candidate" and result.get("distortion_model") != "fov":
             info = camera_info(result)
             info["camera_name"] = f"cam_{index:02d}"
             (dest / "candidate.yaml").write_text(

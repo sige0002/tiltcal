@@ -19,6 +19,9 @@ MODELS = {
     "OPEN": ("OPENCV", 4, 8, 0.8),
     "OPEN5": ("OPENCV", 4, 8, 0.5),
     "FOV": ("FOV", 7, 5, 0.5),
+    "FULL": ("FOV", 7, 5, 0.5),
+    "RELAX": ("FOV", 7, 5, 0.4),
+    "FISH": ("OPENCV_FISHEYE", 5, 8, 0.5),
 }
 
 
@@ -32,7 +35,22 @@ def estimate(src, colmap, variant="LOW"):
         sparse.mkdir()
         adjusted.mkdir()
         row = {"sequence": src.name}
-        prepare(src, images, row)
+        if variant == "FULL":
+            paths = sorted(src.glob("*.png"))
+            if len(paths) != 32:
+                raise ValueError("Need 32 PNGs")
+            images.mkdir()
+            for i, path in enumerate(paths):
+                im = cv2.imread(str(path), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+                h, w = im.shape[:2]
+                if i == 0:
+                    row.update(width=w, height=h, resized_width=w, resized_height=h)
+                if (w, h) != (row["width"], row["height"]) or not cv2.imwrite(
+                    str(images / f"{i:03}.png"), im
+                ):
+                    raise ValueError("Inconsistent images")
+        else:
+            prepare(src, images, row)
 
         def run(tool, **flags):
             if tool != "bundle_adjuster":
@@ -60,7 +78,7 @@ def estimate(src, colmap, variant="LOW"):
                 raise RuntimeError(proc.stdout[-900:])
 
         init_flags = {}
-        if variant == "FOV":
+        if model_id == 7:
             w0, h0 = row["resized_width"], row["resized_height"]
             f0 = max(w0, h0) * init
             init_flags["ImageReader__camera_params"] = f"{f0},{f0},{w0 / 2},{h0 / 2},0.9"
@@ -87,8 +105,8 @@ def estimate(src, colmap, variant="LOW"):
             Mapper__num_threads=1,
             Mapper__random_seed=0,
             Mapper__ba_use_gpu=0,
-            Mapper__init_min_tri_angle=3 if variant == "LOW" else 16,
-            Mapper__init_min_num_inliers=50 if variant == "LOW" else 100,
+            Mapper__init_min_tri_angle=3 if variant in ("LOW", "RELAX") else 16,
+            Mapper__init_min_num_inliers=50 if variant in ("LOW", "RELAX") else 100,
             Mapper__ba_refine_focal_length=1,
             Mapper__ba_refine_principal_point=0,
         )
@@ -123,6 +141,9 @@ def estimate(src, colmap, variant="LOW"):
             fx, fy, cx, cy, *dist = values
             k1, k2, p1, p2 = dist if model == 4 else (0.0,) * 4
             omega = dist[0] if model == 7 else ""
+            if model == 5:
+                k1, k2, _, _ = dist
+                row.update(k3=dist[2], k4=dist[3])
             sx, sy = row["width"] / w, row["height"] / h
             rows.append(
                 dict(
@@ -173,6 +194,7 @@ def main():
             "p1",
             "p2",
             "omega",
+            *(["k3", "k4"] if args.variant == "FISH" else []),
         ),
         extrasaction="ignore",
         lineterminator="\n",

@@ -19,6 +19,8 @@ _MODELS = {1: "Pinhole", 4: "Radial + center", 5: "Radial 2 + center"}
 
 
 def _native(lens, size):
+    if hasattr(lens, "native"):
+        return lens.native(size)
     factor = np.array(size) / lens.size
     return [
         *(lens.f * factor).tolist(),
@@ -121,12 +123,15 @@ def _models(seed, xy, mask, size, *, solver=fit):
     ratio = max(size) / seed.lens.scale
     ranking = []
 
+    fov = hasattr(seed.lens, "native")
+
     def initialize(count):
-        if count == 5:
+        if fov or count == 5:
             return seed
         return replace(seed, lens=Lens(seed.lens.size, seed.lens.f))
 
-    for count, name in _MODELS.items():
+    models = {4: "FOV · square pixels"} if fov else _MODELS
+    for count, name in models.items():
         trial = solver(initialize(count), xy, training, count=count, steps=24, sigma=0.55)
         d = _reserved(trial, xy, reserved)
         if not np.isfinite(d).all():
@@ -164,7 +169,7 @@ def _refits(state, xy, mask, size, dof, *, solver=fit):
             alt = solver(state, xy, m, count=dof, steps=18, sigma=0.55)
         except np.linalg.LinAlgError:
             continue
-        if alt is not state and alt.lens.covers_sensor():
+        if alt is not state and (hasattr(alt.lens, "native") or alt.lens.covers_sensor()):
             params.append(_native(alt.lens, size))
     return params
 
@@ -221,7 +226,12 @@ def _report(seed, mask, xy, size, facts, *, solver=fit):
     if not 0.30 < lens.f / lens.scale < 2.6 or max(abs(lens.dx), abs(lens.dy)) > 0.07 * lens.scale:
         flags.append("Extreme intrinsics. Check the crop, field of view and lens model.")
     if not lens.covers_sensor():
-        flags.append("Radial projection folds before reaching the image corners.")
+        if hasattr(lens, "native"):
+            flags.append(
+                "A corner is beyond the forward FOV hemisphere. Only use invertible pixels."
+            )
+        else:
+            flags.append("Radial projection folds before reaching the image corners.")
     if np.median(v) * lens.scale / max(size) > 0.9:
         flags.append("Large residuals. Check scene motion, rolling shutter or distortion.")
     return dict(

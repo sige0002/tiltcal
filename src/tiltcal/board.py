@@ -13,9 +13,10 @@ import cv2 as cv
 import numpy as np
 import yaml
 
+from .camera import Camera
 from .frames import _EXT, _read
 from .stream import _stills
-from .verify import _stats, intrinsics, verify_plane
+from .verify import _stats, verify_plane
 
 
 def split(grid):
@@ -67,7 +68,8 @@ def verify_board(camera, source, *, grid=(9, 6), frames=16, square_mm=None, budg
     xy *= square_mm or 1.0
     if isinstance(camera, (str, Path)):
         camera = yaml.safe_load(Path(camera).read_text(encoding="utf8"))
-    K, D, size = intrinsics(camera)
+    lens = Camera.read(camera)
+    K, D, size = lens.K, lens.distortion, lens.size
     if size is None:
         raise ValueError("Use a TiltCal result or ROS CameraInfo with resolution")
     rows = []
@@ -82,7 +84,7 @@ def verify_board(camera, source, *, grid=(9, 6), frames=16, square_mm=None, budg
                 row["reason"] = "Grid not detected"
                 continue
             row["result"] = verify_plane(
-                K, uv[fit], xy[fit], uv[~fit], xy[~fit], distortion=D, unit=unit, budget=budget_mm
+                lens, uv[fit], xy[fit], uv[~fit], xy[~fit], unit=unit, budget=budget_mm
             )
             row["result"]["image_size"] = size
         except (ValueError, cv.error, np.linalg.LinAlgError) as exc:
@@ -95,7 +97,8 @@ def verify_board(camera, source, *, grid=(9, 6), frames=16, square_mm=None, budg
     return dict(
         schema="tiltcal.board.v1",
         status=status,
-        camera_status=camera.get("status", "external"),
+        camera_status=camera.get("status", "external") if isinstance(camera, dict) else "external",
+        distortion_model=lens.model,
         image_size=size,
         K=K.tolist(),
         distortion=D.tolist(),

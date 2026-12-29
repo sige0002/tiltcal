@@ -6,9 +6,9 @@ import cv2 as cv
 import numpy as np
 import pytest
 
-from tiltcal import camera_info, plane_points, verify_board, verify_plane
+from tiltcal import Camera, camera_info, plane_points, verify_board, verify_plane
 from tiltcal.cli import main
-from tiltcal.verify import _intersection, intrinsics
+from tiltcal.verify import _intersection
 
 K = np.array([[570.0, 0, 325.0], [0, 560.0, 237.0], [0, 0, 1.0]])
 D = np.array([-0.24, 0.06, -0.004, 0.002, 0.001])
@@ -60,11 +60,11 @@ def test_degeneracies_rejected():
     with pytest.raises(ValueError, match="four"):
         verify_plane(K, UV[:3], XY[:3], UV[4:], XY[4:])
     with pytest.raises(ValueError):
-        intrinsics(K, [1.0, 2.0, 3.0])
+        Camera.read(K, [1.0, 2.0, 3.0])
     with pytest.raises(ValueError):
-        intrinsics(np.diag([-1.0, 1.0, 1.0]))
+        Camera.read(np.diag([-1.0, 1.0, 1.0]))
     with pytest.raises(ValueError):
-        intrinsics(dict(params=None))
+        Camera.read(dict(params=None))
     for ray in ([1.0, 0.0, 0.0], [0.0, 0.0, -1.0]):
         with pytest.raises(ValueError):
             _intersection(np.column_stack([np.eye(3), [0, 0, 10]]), np.array([ray]))

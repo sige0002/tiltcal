@@ -2,53 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import cv2 as cv
 import numpy as np
-import yaml
+from scipy.optimize import least_squares
 
-from .diagnostics import _rays
-from .export import camera_info
-
-
-def intrinsics(camera, distortion=None):
-    """Read a solve result, a ROS CameraInfo mapping, or a 3x3 OpenCV K array."""
-    if isinstance(camera, (str, Path)):
-        camera = yaml.safe_load(Path(camera).read_text(encoding="utf-8"))
-    size = None
-    if isinstance(camera, dict):
-        if distortion is not None:
-            raise ValueError("For custom distortion provide a 3x3 camera matrix")
-        if "params" in camera:
-            if camera["params"] is None:
-                raise ValueError("The input has no lens estimate")
-            camera = camera_info(camera)
-        if camera.get("distortion_model") not in ("plumb_bob", "rational_polynomial"):
-            raise ValueError("Expected a pinhole camera with OpenCV distortion")
-        try:
-            K = np.array(camera["camera_matrix"]["data"], float).reshape(3, 3)
-            size = (camera["image_width"], camera["image_height"])
-            distortion = camera["distortion_coefficients"]["data"]
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("Malformed camera metadata") from exc
-        if not all(isinstance(n, int) and n > 0 for n in size):
-            raise ValueError("Expected positive camera dimensions")
-    else:
-        K = np.asarray(camera, dtype=float)
-    D = np.zeros(5) if distortion is None else np.asarray(distortion, dtype=float).ravel()
-    if (
-        K.shape != (3, 3)
-        or not np.isfinite(K).all()
-        or min(K[0, 0], K[1, 1]) <= 0
-        or not np.allclose(K[2], [0, 0, 1])
-        or K[0, 1] != 0
-        or K[1, 0] != 0
-    ):
-        raise ValueError("Expected a finite 3x3 OpenCV camera matrix with positive focal lengths")
-    if not np.isfinite(D).all() or len(D) not in (4, 5, 8, 12, 14):
-        raise ValueError("Expected an OpenCV distortion vector")
-    return K, D, size
+from .camera import Camera
 
 
 def _points(pixels, plane, size):
@@ -66,9 +24,9 @@ def _points(pixels, plane, size):
     return a, b
 
 
-def _poses(uv, xy, K, D):
+def _poses(uv, xy, camera):
     pts = np.c_[xy, np.zeros(len(xy))]
-    norm = _rays(uv, K, D)
+    norm = camera.rays(uv)[:, :2].copy()
     attempts = []
     for method in (cv.SOLVEPNP_IPPE, cv.SOLVEPNP_ITERATIVE):
         try:
@@ -81,8 +39,22 @@ def _poses(uv, xy, K, D):
             if not np.isfinite([rot, trans]).all():
                 continue
             try:
-                r, t = cv.solvePnPRefineLM(pts, uv, K, D, rot.copy(), trans.copy())
-                fit = cv.projectPoints(pts, r, t, K, D)[0][:, 0]
+                if camera.model in ("plumb_bob", "rational_polynomial"):
+                    r, t = cv.solvePnPRefineLM(
+                        pts, uv, camera.K, camera.distortion, rot.copy(), trans.copy()
+                    )
+                    fit = cv.projectPoints(pts, r, t, camera.K, camera.distortion)[0][:, 0]
+                else:
+
+                    def residual(v):
+                        xyz = pts @ cv.Rodrigues(v[:3])[0].T + v[3:]
+                        if (xyz[:, 2] <= 1e-9).any():
+                            return np.full(2 * len(pts), 1e9)
+                        return (camera.project(xyz) - uv).ravel()
+
+                    v = least_squares(residual, np.r_[rot.ravel(), trans.ravel()], method="lm").x
+                    r, t = v[:3], v[3:, None]
+                    fit = uv + residual(v).reshape(-1, 2)
                 R = cv.Rodrigues(r)[0]
             except cv.error:
                 continue
@@ -134,7 +106,8 @@ def verify_plane(
         raise ValueError("Use mm, m or square for the plane unit")
     if budget is not None and (not np.isfinite(budget) or budget <= 0):
         raise ValueError("Budget must be positive and finite")
-    K, D, size = intrinsics(camera, distortion)
+    camera = Camera.read(camera, distortion)
+    K, D, size = camera.K, camera.distortion, camera.size
     uv, xy = _points(fit_pixels, fit_xy, size)
     val, truth = _points(check_pixels, check_xy, size)
     if len(uv) < 4:
@@ -145,14 +118,14 @@ def verify_plane(
         singular = np.linalg.svd(train - train.mean(0), compute_uv=False)
         if singular[-1] < 1e-5 * singular[0]:
             raise ValueError("Fit points are collinear or nearly collinear")
-    poses = _poses(uv, xy, K, D)
+    poses = _poses(uv, xy, camera)
     rms, T = poses[0]
     xyz = np.c_[truth, np.zeros(len(truth))]
     if ((xyz @ T[:, :3].T + T[:, 3])[:, 2] <= 0).any():
         raise ValueError("Check points behind the fitted camera")
-    rays = np.c_[_rays(val, K, D), np.ones(len(val))]
+    rays = camera.rays(val)
     observed = _intersection(T, rays)
-    projected = cv.projectPoints(xyz, cv.Rodrigues(T[:, :3])[0], T[:, 3], K, D)[0][:, 0]
+    projected = camera.project(xyz @ T[:, :3].T + T[:, 3])
     if not np.isfinite(projected).all() or not np.isfinite(observed).all():
         raise ValueError("Unstable check point projection")
     error = np.linalg.norm(observed - truth, axis=1)
@@ -166,11 +139,21 @@ def verify_plane(
         except ValueError:
             delta = None
         alternatives.append(dict(fit_rms_px=cost, maximum_shift=delta))
+    homography = None
+    try:
+        H, _ = cv.findHomography(uv, xy)
+        if H is not None:
+            mapped = np.c_[val, np.ones(len(val))] @ H.T
+            if np.isfinite(mapped).all() and np.all(abs(mapped[:, 2]) > 1e-10):
+                homography = _stats(np.linalg.norm(mapped[:, :2] / mapped[:, 2:3] - truth, axis=1))
+    except cv.error:
+        pass
     homogeneous = np.vstack((T, [0.0, 0.0, 0.0, 1.0]))
     return dict(
         schema="tiltcal.plane-check.v1",
         unit=unit,
         image_size=size,
+        distortion_model=camera.model,
         K=K.tolist(),
         distortion=D.tolist(),
         fit_pixels=uv.tolist(),
@@ -180,6 +163,7 @@ def verify_plane(
         fit_rms_px=rms,
         plane_to_camera=homogeneous.tolist(),
         check_error=_stats(error),
+        uncorrected_homography=homography,
         check_pixels=_stats(px),
         budget=budget,
         within_budget_on_samples=None if budget is None else bool(error.max() <= budget),
@@ -206,9 +190,9 @@ def plane_points(check, pixels):
     """
     if check["schema"] != "tiltcal.plane-check.v1":
         raise ValueError("Expected a plane check result")
-    K, D, _ = intrinsics(check["K"], check["distortion"])
+    camera = Camera.read(check)
     T = np.asarray(check["plane_to_camera"], float)
     if T.shape != (4, 4) or not np.isfinite(T).all():
         raise ValueError("Expected a finite 4x4 pose")
     uv, _ = _points(pixels, pixels, check["image_size"])
-    return _intersection(T[:3], np.c_[_rays(uv, K, D), np.ones(len(uv))])
+    return _intersection(T[:3], camera.rays(uv))

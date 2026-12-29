@@ -45,7 +45,14 @@ def _probe(r, alternate):
     ):
         flags.append("Input changed between reads.")
         return
-    df = float(np.max(abs(np.asarray(alternate["params"][:2]) / r["params"][:2] - 1)))
+    if "fov" in (r.get("distortion_model"), alternate.get("distortion_model")):
+        from .camera import Camera
+
+        if r.get("distortion_model") != alternate.get("distortion_model"):
+            flags.append("The lens family changed after removing the lowest gray bit.")
+        df = float(np.max(abs(Camera.read(alternate).focal / Camera.read(r).focal - 1)))
+    else:
+        df = float(np.max(abs(np.asarray(alternate["params"][:2]) / r["params"][:2] - 1)))
     r["quantization_check"]["focal_change_pct"] = 100 * df
     if df > 0.05:
         flags.append("Focal length changes by over 5% after removing the lowest gray bit.")

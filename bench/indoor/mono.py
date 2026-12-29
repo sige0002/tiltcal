@@ -12,7 +12,7 @@ import cv2 as cv
 import numpy as np
 from prepare import Remote
 
-NAMES = [f"sequence_{i:02d}" for i in range(1, 51, 2)]
+NAMES = [f"sequence_{i:02d}" for i in range(1, 51)]
 
 
 class Slice:
@@ -115,13 +115,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("--sequence", choices=NAMES)
+    p.add_argument("--even", action="store_true", help="Use the even-numbered set instead of odd")
     p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--local", action="store_true", help="Use full archives in ROOT")
     args = p.parse_args()
     with ThreadPoolExecutor(args.jobs) as pool:
         results = [
             pool.submit(prepare, args.root, n, args.local)
-            for n in ([args.sequence] if args.sequence else NAMES)
+            for n in ([args.sequence] if args.sequence else NAMES[int(args.even) :: 2])
         ]
         for r in results:
             r.result()

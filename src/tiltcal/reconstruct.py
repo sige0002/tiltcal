@@ -25,6 +25,9 @@ def errors(state, xy):
 
 
 def _rays(xy, k):
+    if hasattr(k, "unwarp"):
+        pix = k.unwarp(xy, limit=np.pi / 2)
+        return np.column_stack(((pix - k.center) / k.f, np.ones(len(pix))))
     xy = (xy - k.center) / k.f
     if k.radial or k.quartic:
         radius = (xy**2).sum(1)
@@ -42,6 +45,8 @@ def _rays(xy, k):
 def triangulate(state, xy, limit=4.0, minangle=0.35):
     # Re-test all tracks, including points left out of earlier solves.
     valid = np.isfinite(state.t[:, 0])[:, None] & np.isfinite(xy[:, :, 0])
+    if hasattr(state.lens, "unwarp"):
+        valid &= np.isfinite(state.lens.unwarp(xy)[:, :, 0])
     f, p = np.nonzero(valid)
     rays = np.einsum("nji,nj->ni", state.R[f], _rays(xy[f, p], state.lens))
     centers = -np.einsum("nji,nj->ni", state.R[f], state.t[f])

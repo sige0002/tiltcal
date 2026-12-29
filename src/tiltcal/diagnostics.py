@@ -32,6 +32,12 @@ def _rays(pixels, K, D):
 
 
 def rays(params, size):
+    if len(params) == 5:
+        from .camera import Camera
+
+        return Camera.read(
+            dict(params=params, distortion_model="fov", width=size[0], height=size[1])
+        ).rays(_grid(*size))[:, :2]
     fx, fy, cx, cy, k1, k2 = params
     K = np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]])
     return _rays(_grid(*size), K, np.array([k1, k2, 0.0, 0.0]))
@@ -55,6 +61,15 @@ def _reference(source, size):
         if isinstance(source, (str, Path))
         else source
     )
+    if isinstance(values, dict) and (
+        "params" in values or values.get("distortion_model") == "equidistant"
+    ):
+        from .camera import Camera
+
+        ref = Camera.read(values)
+        if ref.size != tuple(size):
+            raise ValueError("Reference calibration resolution differs from input")
+        return ref.rays(_grid(*size))[:, :2]
     if not isinstance(values, dict):
         raise ValueError("Expected ROS camera_info calibration")
     try:
@@ -101,13 +116,14 @@ def check_projection(result, *, depth_mm=500.0, budget_mm=None, reference=None):
     corners = np.array(
         [[0.0, 0.0], [0.0, size[1] - 1.0], [size[0] - 1.0, 0.0], [size[0] - 1.0, size[1] - 1.0]]
     )
-    fx, fy, cx, cy, k1, k2 = params
     try:
-        _rays(
-            corners,
-            np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]]),
-            np.array([k1, k2, 0.0, 0.0]),
-        )
+        if len(params) == 6:
+            fx, fy, cx, cy, k1, k2 = params
+            _rays(
+                corners,
+                np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]]),
+                np.array([k1, k2, 0.0, 0.0]),
+            )
     except ValueError:
         errors.append("Lens inversion failed at a corner. Avoid exporting edge rays.")
     if ref is not None:

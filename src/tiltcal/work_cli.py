@@ -47,9 +47,9 @@ def main(argv=None, *, guided=False):
     p.add_argument("--out", type=Path, default=Path("result"), help="empty output folder")
     p.add_argument(
         "--geometry",
-        choices=("guided", "bundle", "scene", "plane", "auto"),
-        default="guided" if guided else "scene",
-        help="guided for adaptive retracking, bundle for sparse multiview calibration, scene for pairwise geometry, plane for a tilted surface, auto for scene or plane",
+        choices=("adaptive", "guided", "fov", "bundle", "scene", "plane", "auto"),
+        default="adaptive" if guided else "scene",
+        help="adaptive for image-based lens selection, guided for mild distortion, fov for wide lenses, bundle for sparse multiview calibration, scene for pairwise geometry, plane for a tilted surface, auto for scene or plane",
     )
     p.add_argument(
         "--check-gray",
@@ -83,10 +83,10 @@ def main(argv=None, *, guided=False):
         help="compare a second recording with the same lens, resolution and crop",
     )
     args = p.parse_args(argv)
-    cv.setNumThreads(2)
+    cv.setNumThreads(1)
     try:
-        if args.check_gray and args.geometry not in ("guided", "bundle"):
-            raise ValueError("--check-gray requires --geometry bundle or guided")
+        if args.check_gray and args.geometry not in ("adaptive", "guided", "fov", "bundle"):
+            raise ValueError("--check-gray requires --geometry adaptive, bundle, fov or guided")
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise ValueError("Choose an empty --out folder")
         sources, topics = _sources(args)
@@ -127,7 +127,12 @@ def main(argv=None, *, guided=False):
             statuses.add(r["status"])
             print(f"cam-{i:02d}  {entry['name']}  {r['status']}")
             if r["params"]:
-                print("  fx fy cx cy k1 k2  " + "  ".join(f"{v:.5f}" for v in r["params"]))
+                names = (
+                    "  fx fy cx cy omega  "
+                    if r.get("distortion_model") == "fov"
+                    else "  fx fy cx cy k1 k2  "
+                )
+                print(names + "  ".join(f"{v:.5f}" for v in r["params"]))
                 for metric in ("refits", "models", "split", "quantization", "repeat", "reference"):
                     grid = r["projection"].get(metric)
                     if grid:

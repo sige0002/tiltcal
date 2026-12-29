@@ -24,7 +24,7 @@ def _sift(gray):
     return xy[first], rev.ravel(), np.sqrt(d / np.maximum(d.sum(1, keepdims=True), 1.0))
 
 
-def _match(left, right, matcher, shape, quick):
+def _unique(left, right, matcher, quick):
     if left is None or right is None:
         return None
     p, pi, pd = left
@@ -52,6 +52,14 @@ def _match(left, right, matcher, shape, quick):
         return None
     ix = np.array(unique)
     a, b = p[ix[:, 0].astype(int)], q[ix[:, 1].astype(int)]
+    return a, b, ix
+
+
+def _match(left, right, matcher, shape, quick):
+    raw = _unique(left, right, matcher, quick)
+    if raw is None:
+        return None
+    a, b, ix = raw
     motion = np.linalg.norm(a - b, axis=1)
     static = motion < max(1.4, 0.002 * max(shape))
     if static.mean() > 0.55 and static.sum() > 15 and _area(a[static], shape) > 0.22:

@@ -91,6 +91,8 @@ class State:
 
 
 def project(cam, lens):
+    if hasattr(lens, "project"):
+        return lens.project(cam)
     z = cam[:, 2:3]
     xy = (cam[:, :2] / np.maximum(z, 1e-8)) * lens.f
     norm2 = (xy**2).sum(1, keepdims=True) / lens.scale**2
@@ -98,6 +100,8 @@ def project(cam, lens):
 
 
 def _derivatives(cam, lens, count):
+    if hasattr(lens, "derivatives"):
+        return lens.derivatives(cam, count)
     z = cam[:, 2:3]
     xy = cam[:, :2] / z
     pin = xy * lens.f

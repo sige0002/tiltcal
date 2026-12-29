@@ -1,0 +1,16 @@
+# Selecting a lens family from pixels
+
+## Reason for a third snapshot
+
+All [previous groups](OFFSET.md) now count as development. On the odd-numbered TUM MonoVO clips even the guided version returned 13 unflagged proposals with **zero** within the 10 mm grid threshold. The FOV model with principal point refinement in COLMAP reached 8/25. Treating every camera as mild radial was an unsafe default for interpreting the results.
+
+The additional FOV solver uses raw feature matches, a search for curvature in image units, reconstruction with three focal starts, robust joint refinement and a view-group sensitivity check. We tried adding bidirectional Lucas–Kanade refinements before reconstruction on the odd clips. It increased the median of per-clip median angular errors from about 0.30 to 0.32 degrees in the prototype, so it is omitted. The final solver also refits after a track split. The automatic choice uses the new branch at curvature at least 1.35 with at least 4% more soft support than the nearly straight warp. Otherwise use guided and flag ambiguous large curvature. The odd clips and preliminary curve diagnostics on prior data informed the design. Reference values and recording names never enter the fit.
+
+## Additional evaluation
+
+Use **all 25 even-numbered TUM MonoVO sequences**, with the [same extraction](mono.py) as for odd IDs. The input windows span 360 frames, whose duration varies with the recording rate. The earlier nominal 12 seconds assumes 30 fps. Sampling and control jobs can run before model freeze. Scoring this group waits until the solver and the choice rule are frozen. This checks other scenes from the **same two lenses**, with publicly accessible calibration. It is an internal split.
+
+* Compare the adaptive default. No per-recording choice by the experimenter. Record the branch, warnings, focal error, full 63-ray grid error and median angular error. Count absent or invalid grids as misses at 10 mm, at Z = 500 mm. Report number of valid estimates with every conditional median. Include candidate-only counts. Report paired wins and losses, including on angular error. Keep the extreme edge errors. No new acceptance threshold on this set.
+* Primary comparison is COLMAP FOV with final principal point bundle adjustment. Keep the unchanged initial FOV run too. Add three controls with and without final adjustment, using the same inputs. FULL runs FOV at input resolution instead of 960 px. RELAX changes the FOV focal seed to 0.4 of the long edge, minimum triangulation angle to 3 degrees and minimum inlier count to 50. Both start omega at 0.9. FISH uses OPENCV_FISHEYE at 0.5. Check forward reprojection on inversion. Each column is one fixed method. Keep individual results even if a stronger control wins.
+* Replay the default on every previous group. Add FOV, RELAX and FISH on EuRoC and LOW, OPEN and OPEN5 on DROID and TUM RGB-D. Reference exclusions carry over. Keep earlier runs in separate files. Do not count repeated lens settings or flights as new independent cameras.
+* Record per-input camera parameters and statuses, including controls. No speed comparison, independent 3D pose measurements, or claims about an unknown robot. On a very wide lens a small angular discrepancy can produce large lateral errors near grazing incidence.

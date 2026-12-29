@@ -38,6 +38,7 @@ def _arrays(source, maximum, color_order):
 def solve(
     source,
     *,
+    geometry="adaptive",
     frames=32,
     color_order="rgb",
     depth_mm=500.0,
@@ -51,6 +52,8 @@ def solve(
     """Estimate a fixed lens from a path, stack of uint8 frames or frame iterator.
 
     A sequence is sampled uniformly. Iterators supply their first `frames` items.
+    The adaptive default tests pixel curvature before selecting guided or fov.
+    Choose geometry="guided" or "fov" to specify a lens family.
     Pass color_order="bgr" for arrays from OpenCV. Paths decode in stored
     orientation. Optional reference comparisons run after lens estimation.
     """
@@ -68,10 +71,15 @@ def solve(
         images = inputs(raw, frames, start, duration, topic)
     if check_gray:
         images = [(name, im.copy()) for name, im in images]
-    result = estimate(images, depth_mm=depth_mm, budget_mm=budget_mm, reference=reference)
+    result = estimate(
+        images, geometry=geometry, depth_mm=depth_mm, budget_mm=budget_mm, reference=reference
+    )
     if check_gray and result["params"] is not None:
         alternate = estimate(
-            ((name, im & 254) for name, im in images), depth_mm=depth_mm, budget_mm=budget_mm
+            ((name, im & 254) for name, im in images),
+            geometry=geometry,
+            depth_mm=depth_mm,
+            budget_mm=budget_mm,
         )
         stream._probe(result, alternate)
         if result["flags"]:
@@ -89,6 +97,6 @@ def solve(
 
 def analyze(source, *, geometry="scene", **options):
     """Preserve the 0.3 default and allow geometry='guided' for the new pipeline."""
-    if geometry == "guided":
-        return solve(source, **options)
+    if geometry in ("adaptive", "guided", "fov"):
+        return solve(source, geometry=geometry, **options)
     return stream.analyze(source, geometry=geometry, **options)
