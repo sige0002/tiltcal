@@ -15,6 +15,9 @@ BASE = "https://eth3d.ethz.ch/data/slam/datasets/"
 NAMES = Path(__file__).with_name("training.txt").read_text().splitlines()
 
 
+CHALLENGE = Path(__file__).with_name("challenge.txt").read_text().splitlines()
+
+
 class Remote:
     """Seekable, read-only HTTP range reader used by zipfile."""
 
@@ -126,11 +129,12 @@ def prepare(root, name, local=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
-    p.add_argument("--sequence", choices=NAMES)
+    p.add_argument("--sequence", choices=NAMES + CHALLENGE)
+    p.add_argument("--challenge", action="store_true")
     p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--local", action="store_true", help="Read full archives already in ROOT")
     args = p.parse_args()
-    jobs = [args.sequence] if args.sequence else NAMES
+    jobs = [args.sequence] if args.sequence else (CHALLENGE if args.challenge else NAMES)
     with ThreadPoolExecutor(args.jobs) as pool:
         results = [pool.submit(prepare, args.root, name, args.local) for name in jobs]
         for r in results:

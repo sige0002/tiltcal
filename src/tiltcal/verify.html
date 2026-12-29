@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>TiltCal · Plane verification</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#182f39;font:16px/1.48 system-ui,sans-serif}header{background:#102a35;color:#f8fbf7}main,header div{max-width:1090px;width:94%;margin:auto}header div,section,.tools{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header div{padding:15px 0}header strong{font-size:20px}header span{font-size:14px;color:#b0d9d4;flex:1}h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:30px 0 10px}h2{font-size:20px;margin:0 0 10px}p{max-width:86ch;margin:8px 0 17px;color:#465e65}section{display:grid;grid-template-columns:repeat(4,1fr);margin:21px 0}.metric,article,aside{background:#fff;border:1px solid #d5dfdc;border-radius:13px;padding:18px;min-width:0}.metric{color:#3d5b61;font-size:14px}.metric b{display:block;font:600 clamp(18px,2.35vw,28px) ui-monospace,monospace;color:#035e56;margin-top:5px;overflow-wrap:anywhere}.cols{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}.tools{justify-content:space-between;gap:10px;margin:0 0 14px}.tools h2{margin:0}select{font:inherit;color:inherit;max-width:100%;border-radius:6px;background:#fff;border:1px solid #aec5bf;padding:6px}canvas{display:block;width:100%;max-height:540px;background:#132f3c;border-radius:7px;object-fit:contain}.legend{display:flex;gap:8px;align-items:center;font:14px ui-monospace,monospace;margin:10px 0}.ramp{flex:1;background:linear-gradient(90deg,#42ded3,#ffe79f,#ff7955);height:8px;border-radius:5px}#point,#meta{font-size:14px;min-height:2.9em;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:9px 3px;border-bottom:1px solid #d8e0df;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}td{font-family:ui-monospace,monospace}.note{margin:20px 0 45px;border-left:3px solid #027569;padding-left:14px}aside p{font-size:14px}#note[data-state=exceeded],#note[data-state=insufficient]{color:#a53617}#note{font-weight:600;color:#005f57}small{color:#486268}button{cursor:pointer;background:#d8f5ec;color:#0d3b39;border:none;border-radius:6px;padding:8px 15px;font-weight:600}button:hover{background:#a8efdf}
+@media(max-width:780px){.cols{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr;gap:8px}.metric,article,aside{padding:12px}header span{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div><strong>TiltCal</strong><span>Plane verification</span><button id="download">Save checks.json</button></div></header>
+<main>
+<h1>How far off are the unused points?</h1>
+<p>Each board pose uses alternating corners. The remaining corners measure position error in the board plane. Lens parameters stay fixed.</p>
+<div id="note"></div>
+<section>
+<div class="metric">Usable views<b id="views"></b></div>
+<div class="metric">Checked points<b id="points"></b></div>
+<div class="metric">Median error<b id="median"></b></div>
+<div class="metric">Largest error<b id="maximum"></b></div>
+</section>
+<div class="cols">
+<article>
+<div class="tools"><h2>Where errors occur</h2><select aria-label="Show board view" id="frame"></select></div>
+<canvas id="map" width="960" height="720" role="img" aria-label="Measured positions colored by error on the image plane"></canvas>
+<div class="legend">0<span class="ramp"></span><span id="end"></span></div>
+<small>White rings mark budget exceedances. The grid shows stored image coordinates.</small>
+<p id="point" aria-live="polite">Move over a point or tap it for its measured error.</p>
+</article>
+<aside><h2>View details</h2><p id="meta"></p><table><thead><tr><th>Point (px)</th><th id="unit"></th><th>Error (px)</th></tr></thead><tbody id="rows"></tbody></table><p>Up to eight largest errors in this selection. All checks and plane poses are in the JSON.</p><h2>Source lens</h2><p id="lens"></p></aside>
+</div>
+<p class="note">The checks cover these observations on a plane. A new pose is fitted per image, which can absorb some lens errors. The results do not establish accuracy in depth or in the robot base frame. Use a separate recording with unchanged resolution, crop, focus and zoom.</p>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const data=JSON.parse(document.getElementById('data').textContent);
+const el=id=>document.getElementById(id), set=(id,v)=>el(id).textContent=v;
+const label=v=>v.toLocaleString('en',{maximumSignificantDigits:4})+' '+data.unit;
+const dims=data.image_size, canvas=el('map'), ctx=canvas.getContext('2d'), menu=el('frame');
+canvas.height=Math.round(canvas.width*dims[1]/dims[0]);
+const scale=canvas.width/dims[0], cap=data.error?Math.max(data.error.p95,1e-8):1;
+set('views',data.usable+' / '+data.sampled);set('points',data.checks);set('unit',data.unit);
+set('maximum',data.error?label(data.error.maximum):'—');set('median',data.error?label(data.error.median):'—');
+set('end',data.error?label(cap)+' +':'No data');
+set('lens',dims.join(' × ')+' px · '+data.camera_status+' · '+data.grid.join(' × ')+' inner corners'+(data.square_mm?' · '+data.square_mm+' mm pitch':' · pitch unknown'));
+el('note').dataset.state=data.status;
+set('note',data.status==='insufficient'?'No usable checks. Confirm the grid dimensions and try sharper views.':data.budget_mm==null?'No tolerance specified.':(data.status==='exceeded'?'Some observed points exceed ':'All measured points are within ')+label(data.budget_mm)+'.');
+menu.add(new Option('All views',-1));
+data.views.forEach((v,i)=>menu.add(new Option((i+1)+' · '+v.frame+(v.reason?' (unused)':''),i)));
+let points=[];
+function paint(){
+ const index=Number(menu.value),v=data.views[index],r=v?.result;
+ points=(index<0?data.views:[v]).flatMap(row=>(row.result?.checks||[]).map(p=>({...p,frame:row.frame}))).sort((a,b)=>a.error-b.error);
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#ffffff27';ctx.lineWidth=1;
+ for(let i=1;i<=9;i++){const x=canvas.width*i/10,y=canvas.height*i/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke()}
+ const color=[ [66,222,211],[255,231,159],[255,121,85] ];
+ for(const p of points){
+  const f=Math.min(2,2*p.error/cap),a=Math.min(1,Math.floor(f));
+  ctx.fillStyle='rgb('+color[a].map((v,i)=>Math.round(v+(f-a)*(color[a+1][i]-v))).join(',')+')';
+  ctx.beginPath();ctx.arc((p.pixel[0]+.5)*scale,(p.pixel[1]+.5)*scale,points.length>100?4:7,0,2*Math.PI);ctx.fill();
+  if(data.budget_mm!=null&&p.error>data.budget_mm){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()}
+ }
+ set('point',points.length?'Move over a point or tap it for its measured error.':'No check points in this view.');
+ set('meta',!v?'All positions in the supplied images. Colors saturate at the 95th percentile.':v.reason||('Pose fit RMS '+r.fit_rms_px.toFixed(3)+' px · '+r.check_count+' unused points · '+r.checks.filter(p=>p.outside_fit_hull).length+' outside the fit hull · '+r.alternatives.length+' other pose solutions'));
+ const tbody=el('rows');tbody.replaceChildren();
+ for(const p of points.slice(-8).reverse()){
+  const row=tbody.insertRow();for(const value of [p.pixel.map(Math.round).join(', '),p.error.toPrecision(3),p.error_px.toFixed(2)]) row.insertCell().textContent=value;
+ }
+}
+menu.onchange=paint;
+canvas.onpointermove=canvas.onpointerdown=e=>{
+ let best=25,hit; const b=canvas.getBoundingClientRect();
+ for(const p of points){const d=Math.hypot((p.pixel[0]+.5)*b.width/dims[0]+b.left-e.clientX,(p.pixel[1]+.5)*b.height/dims[1]+b.top-e.clientY);if(d<best){best=d;hit=p}}
+ if(hit)set('point',hit.frame+' · ('+hit.pixel.map(v=>v.toFixed(1)).join(', ')+') px · '+label(hit.error)+' · '+hit.error_px.toFixed(3)+' px'+(hit.outside_fit_hull?' · outside fit hull':''));
+};
+el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='checks.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+paint();
+</script></body></html>

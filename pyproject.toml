@@ -25,7 +25,7 @@ test = ["pytest>=8", "ruff==0.17.8"]
 tiltcal = "tiltcal.cli:main"
 
 [tool.setuptools.package-data]
-tiltcal = ["report.html", "work.html"]
+tiltcal = ["report.html", "work.html", "verify.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

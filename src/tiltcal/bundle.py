@@ -104,7 +104,7 @@ def _reserved(state, xy, mask):
         pts += np.linalg.solve(h + 1e-6 * np.eye(3), b)[:, :, 0]
 
 
-def _models(seed, xy, mask, size):
+def _models(seed, xy, mask, size, *, solver=fit):
     # Split whole tracks, not individual observations. Matching, initialization
     # and the camera graph are shared, so this is an internal comparison only.
     ids = np.flatnonzero(mask.sum(0) >= 3)
@@ -127,7 +127,7 @@ def _models(seed, xy, mask, size):
         return replace(seed, lens=Lens(seed.lens.size, seed.lens.f))
 
     for count, name in _MODELS.items():
-        trial = fit(initialize(count), xy, training, count=count, steps=24, sigma=0.55)
+        trial = solver(initialize(count), xy, training, count=count, steps=24, sigma=0.55)
         d = _reserved(trial, xy, reserved)
         if not np.isfinite(d).all():
             raise Insufficient("Unstable reserved depths.")
@@ -147,11 +147,11 @@ def _models(seed, xy, mask, size):
         )
     ranking.sort(key=lambda r: r["score"])
     dof = ranking[0]["lens_dof"]
-    final = fit(initialize(dof), xy, mask, count=dof, steps=25, sigma=0.55)
+    final = solver(initialize(dof), xy, mask, count=dof, steps=25, sigma=0.55)
     return final, ranking
 
 
-def _refits(state, xy, mask, size, dof):
+def _refits(state, xy, mask, size, dof, *, solver=fit):
     params = []
     for drop in np.array_split(np.flatnonzero(mask.sum(1) >= 12), 4):
         m = mask.copy()
@@ -161,7 +161,7 @@ def _refits(state, xy, mask, size, dof):
         if (m.sum(1) >= 8).sum() < 4 or (m.sum(0) >= 3).sum() < 25:
             continue
         try:
-            alt = fit(state, xy, m, count=dof, steps=18, sigma=0.55)
+            alt = solver(state, xy, m, count=dof, steps=18, sigma=0.55)
         except np.linalg.LinAlgError:
             continue
         if alt is not state and alt.lens.covers_sensor():
@@ -169,8 +169,8 @@ def _refits(state, xy, mask, size, dof):
     return params
 
 
-def _report(seed, mask, xy, size, facts):
-    state, ranking = _models(seed, xy, mask, size)
+def _report(seed, mask, xy, size, facts, *, solver=fit):
+    state, ranking = _models(seed, xy, mask, size, solver=solver)
     lens = state.lens
     active = mask.sum(1) >= 12
     idx = np.flatnonzero(active)
@@ -203,7 +203,7 @@ def _report(seed, mask, xy, size, facts):
     facts["focal_noise_gain_pct"] = sensitivity
     if sensitivity is None or sensitivity > 5.0:
         flags.append("Weak focal constraint. Increase baseline and variation in viewpoint.")
-    refits = _refits(state, xy, mask, size, ranking[0]["lens_dof"])
+    refits = _refits(state, xy, mask, size, ranking[0]["lens_dof"], solver=solver)
     if len(refits) < 4:
         flags.append("Too few stable view-group refits.")
     if len(idx) < max(8, 0.5 * len(mask)):

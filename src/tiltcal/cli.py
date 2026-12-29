@@ -16,6 +16,10 @@ from .report import save
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["verify"]:
+        from .board import main as verify_main
+
+        return verify_main(argv[1:])
     if argv[:1] in (["work"], ["solve"]):
         from .work_cli import main as work_main
 

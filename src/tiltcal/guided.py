@@ -136,6 +136,14 @@ def _reconstruct(xy, size, coef, facts):
     return state, mask
 
 
+def _offset_fit(state, xy, mask, *, count, steps, sigma):
+    """Relax only the optical-center penalty. Use the same objective for refits."""
+    weights = np.ones(count)
+    # A 7.5%-of-edge scale instead of the bundle default of 1.5%.
+    weights[2:4] = (0.015 / 0.075) ** 2
+    return fit(state, xy, mask, count=count, steps=steps, sigma=sigma, regularize=weights)
+
+
 def _estimate(images, size, facts):
     images, facts["contrast_gain"] = _contrast(images)
     working = images[0].shape[::-1]
@@ -161,7 +169,7 @@ def _estimate(images, size, facts):
             facts["retrack_failed"] = True
     try:
         state, mask = _reconstruct(xy, working, coef, facts)
-        result = _report(state, mask, xy, size, facts)
+        result = _report(state, mask, xy, size, facts, solver=_offset_fit)
     except Insufficient:
         if facts.get("flow_only"):
             raise
@@ -169,7 +177,7 @@ def _estimate(images, size, facts):
         facts["flow_tracks"] = extra.shape[1]
         xy = np.concatenate([xy, extra], axis=1)
         state, mask = _reconstruct(xy, working, coef, facts)
-        result = _report(state, mask, xy, size, facts)
+        result = _report(state, mask, xy, size, facts, solver=_offset_fit)
     if facts["flow_tracks"]:
         result["flags"].append(
             "Only recovered with short optical flow tracks. Verify on another clip."
@@ -184,7 +192,7 @@ def estimate(source, *, depth_mm=500.0, budget_mm=None, reference=None):
     ):
         raise ValueError("Depth and optional budget must be positive and finite")
     names = []
-    facts = {"pipeline": "guided"}
+    facts = {"pipeline": "guided", "center_prior_fraction": 0.075}
     try:
         images, names, size = sample(source)
         result = _estimate(images, size, facts)
