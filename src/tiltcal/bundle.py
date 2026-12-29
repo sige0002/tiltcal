@@ -131,6 +131,8 @@ def _models(seed, xy, mask, size, *, solver=fit):
         return replace(seed, lens=Lens(seed.lens.size, seed.lens.f))
 
     models = {4: "FOV · square pixels"} if fov else _MODELS
+    if hasattr(seed.lens, "k3"):
+        models = {6: "Equidistant · k1 k2 k3"}
     for count, name in models.items():
         trial = solver(initialize(count), xy, training, count=count, steps=24, sigma=0.55)
         d = _reserved(trial, xy, reserved)
@@ -226,7 +228,9 @@ def _report(seed, mask, xy, size, facts, *, solver=fit):
     if not 0.30 < lens.f / lens.scale < 2.6 or max(abs(lens.dx), abs(lens.dy)) > 0.07 * lens.scale:
         flags.append("Extreme intrinsics. Check the crop, field of view and lens model.")
     if not lens.covers_sensor():
-        if hasattr(lens, "native"):
+        if hasattr(lens, "k3"):
+            flags.append("Fisheye image corners outside the invertible forward region.")
+        elif hasattr(lens, "native"):
             flags.append(
                 "A corner is beyond the forward FOV hemisphere. Only use invertible pixels."
             )

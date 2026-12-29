@@ -250,7 +250,7 @@ function compare(entry){
 }
 function profile(r){
  const e=r.evidence;
- const visible=Boolean((r.geometry==='bundle'||r.geometry==='fov')&&r.params&&e?.observations_by_frame);
+ const visible=Boolean((['bundle','fov','fisheye'].includes(r.geometry))&&r.params&&e?.observations_by_frame);
  show('profile',visible);
  if(!visible)return;
  txt('total',e.landmarks+' landmarks');
@@ -299,13 +299,14 @@ function select(i){
  txt('name',entry.name);txt('status',({candidate:'Candidate · verify',review:'Review',insufficient:'Insufficient motion or overlap',error:'Input error'})[r.status]||r.status);
  $('status').className=r.status;
  const parts=[r.geometry,r.width?r.width+' × '+r.height:null,r.frames.length+' sampled'];
+ if(evidence.pixel_assumption)parts.push(evidence.native_size ? 'Fitted at the aspect ratio of '+evidence.native_size.join(' × ') : 'Assumes square pixels · use --native-size for stretched footage');
  if(evidence.participating_frames)parts.push(evidence.participating_frames+' used');
  if(evidence.compared_pairs)parts.push(evidence.stationary_pairs+' / '+evidence.compared_pairs+' pairs stationary');
  if(entry.note)parts.push(entry.note);
  if(r.runtime)parts.push('OpenCV '+r.runtime.opencv);
  txt('meta',parts.filter(Boolean).join('   ·   '));
  txt('benchmark',entry.benchmark||'');
- show('numbers',fit);show('rank',fit&&r.geometry!=='fov');show('sensor',fit);show('alerts',r.flags.length);
+ show('numbers',fit);show('rank',fit&&!['fov','fisheye'].includes(r.geometry));show('sensor',fit);show('alerts',r.flags.length);
  list('flags',r.flags);list('guidance',r.guidance);
  profile(r);compare(entry);
  const keys=Object.keys(description).filter(k=>p&&p[k]);
@@ -315,10 +316,10 @@ function select(i){
  txt('lens',r.model_name);
  $('params').replaceChildren();
  r.params.forEach((value,index)=>{
-    const box=node('div');box.append(node('small',['fx','fy','cx','cy',r.geometry==='fov'?'omega':'k1','k2'][index]),node('b',fmt(value,index>3?5:2)));
+    const box=node('div');box.append(node('small',['fx','fy','cx','cy',r.geometry==='fov'?'omega':'k1','k2','k3','k4'][index]),node('b',fmt(value,index>3?5:2)));
     $('params').append(box);
  });
- const bundle=(r.geometry==='bundle'||r.geometry==='fov');
+ const bundle=(['bundle','fov','fisheye'].includes(r.geometry));
  const label=bundle?'reprojection':r.geometry==='scene'?'Sampson':'transfer';
  txt('fitnote',fmt(r.median_px,3)+' px median '+label+' error. '+(Number.isFinite(p.max_focal_change_pct)?'Largest focal change on refits '+fmt(p.max_focal_change_pct)+'%.':'Refit spread unavailable.'));
  $('coverage').replaceChildren(...r.coverage.flat().map(v=>tile(v,Math.max(...r.coverage.flat()),'views',false,false,0)));

@@ -39,6 +39,64 @@ def rays(k, size):
     return uv * scale
 
 
+def kb4(row, size):
+    """Invert the monotone forward branch of a Kannala–Brandt projection."""
+    fx, fy, cx, cy, k1, k2, _, _, k3, _ = params(row)
+    k4 = float(row.get("k4") or 0.0)
+    uv = (_grid(*size) - [cx, cy]) / [fx, fy]
+    r = np.linalg.norm(uv, axis=1)
+    if not np.isfinite(k4):
+        raise ValueError("Invalid KB4")
+    turns = np.roots([9 * k4, 7 * k3, 5 * k2, 3 * k1, 1])
+    limit = min([np.pi / 2] + [np.sqrt(t.real) for t in turns if abs(t.imag) < 1e-9 and t.real > 0])
+
+    def rho(t):
+        q = t * t
+        return t * (1 + q * (k1 + q * (k2 + q * (k3 + q * k4))))
+
+    if r.max() >= rho(limit):
+        raise ValueError("KB4 grid beyond forward rays")
+    lo = np.zeros_like(r)
+    hi = lo + limit
+    for _ in range(60):
+        theta = (lo + hi) / 2
+        left = rho(theta) < r
+        lo = np.where(left, theta, lo)
+        hi = np.where(left, hi, theta)
+    if np.max(abs(rho(theta) - r)) > 1e-8:
+        raise ValueError("KB4 projection mismatch")
+    return uv * np.divide(np.tan(theta), r, out=np.ones_like(r), where=r > 0)[:, None]
+
+
+def model_rays(record, size):
+    model = record.get("model")
+    values = params(record)
+    if model == "ucm":
+        fx, fy, cx, cy, xi, *_ = values
+        m = (_grid(*size) - [cx, cy]) / [fx, fy]
+        r2 = (m * m).sum(1, keepdims=True)
+        s = 1 + (1 - xi * xi) * r2
+        if np.min(s) <= 0:
+            raise ValueError("Unified model beyond valid rays")
+        a = (xi + np.sqrt(s)) / (1 + r2)
+        if np.min(a - xi) <= 0:
+            raise ValueError("Behind unified camera")
+        return a * m / (a - xi)
+    if model == "kb4":
+        return kb4(record, size)
+    if model in ("geo_radial", "geo_simple_divisional"):
+        fx, fy, cx, cy, k1, k2, *_ = values
+        xy = (_grid(*size) - [cx, cy]) / [fx, fy]
+        radius2 = (xy * xy).sum(1, keepdims=True)
+        if model == "geo_simple_divisional":
+            if (np.abs(radius2 * k1) >= 1).any():
+                raise ValueError("Outside the invertible division model")
+            return xy / (1 + radius2 * k1)
+        # GeoCalib Radial.undistort uses the inverse series through r^4.
+        return xy * (1 - k1 * radius2 + (3 * k1 * k1 - k2) * radius2**2)
+    return rays(values, size)
+
+
 def unit(xy):
     v = np.c_[xy, np.ones(len(xy))]
     return v / np.linalg.norm(v, axis=1, keepdims=True)
@@ -50,14 +108,19 @@ def score(r, ref):
         return dict(grid="no_fit")
     if min(k[:2]) <= 0 or not np.isfinite(k).all() or abs(k[-1]) >= np.pi:
         return dict(grid="invalid")
-    out = dict(grid="excluded", focal_error_pct=round(100 * abs(focal(k) / focal(v) - 1), 8))
+    f = focal(k)
+    if r.get("model") == "ucm":
+        if k[4] <= -1:
+            return dict(grid="invalid")
+        f /= 1 + k[4]
+    out = dict(grid="excluded", focal_error_pct=round(100 * abs(f / focal(v) - 1), 8))
     if int(ref["score_rays"]) == 0:
         return out
     size = int(ref["width"]), int(ref["height"])
     out["center_px"] = round(float(np.linalg.norm(np.subtract(k[2:4], v[2:4]))), 6)
-    ref_rays = rays(v, size)
+    ref_rays = model_rays(ref, size)
     try:
-        estimate = rays(k, size)
+        estimate = model_rays(r, size)
     except ValueError:
         out["grid"] = "invalid"
         return out

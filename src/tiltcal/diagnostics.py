@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import cv2 as cv
 import numpy as np
-import yaml
 
 
 def _grid(width, height):
@@ -14,8 +11,8 @@ def _grid(width, height):
     return np.stack(mesh, axis=-1).reshape(-1, 2) * [width - 1, height - 1]
 
 
-def _rays(pixels, K, D):
-    values = cv.undistortPointsIter(
+def _undistort(pixels, K, D):
+    return cv.undistortPointsIter(
         pixels.reshape(-1, 1, 2),
         K,
         D,
@@ -23,6 +20,10 @@ def _rays(pixels, K, D):
         None,
         (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 60, 1e-11),
     ).reshape(-1, 2)
+
+
+def _rays(pixels, K, D):
+    values = _undistort(pixels, K, D)
     back = cv.projectPoints(np.c_[values, np.ones(len(values))], np.zeros(3), np.zeros(3), K, D)[0][
         :, 0
     ]
@@ -31,13 +32,22 @@ def _rays(pixels, K, D):
     return values
 
 
+def _fov_camera(params, size):
+    from .camera import Camera
+
+    return Camera.read(dict(params=params, distortion_model="fov", width=size[0], height=size[1]))
+
+
 def rays(params, size):
-    if len(params) == 5:
+    if len(params) == 8:
         from .camera import Camera
 
-        return Camera.read(
-            dict(params=params, distortion_model="fov", width=size[0], height=size[1])
-        ).rays(_grid(*size))[:, :2]
+        lens = Camera.read(
+            dict(params=params, distortion_model="equidistant", width=size[0], height=size[1])
+        )
+        return lens.rays(_grid(*size))[:, :2]
+    if len(params) == 5:
+        return _fov_camera(params, size).rays(_grid(*size))[:, :2]
     fx, fy, cx, cy, k1, k2 = params
     K = np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]])
     return _rays(_grid(*size), K, np.array([k1, k2, 0.0, 0.0]))
@@ -56,44 +66,12 @@ def _distances(base, alternatives, depth):
 
 
 def _reference(source, size):
-    values = (
-        yaml.safe_load(Path(source).read_text(encoding="utf-8"))
-        if isinstance(source, (str, Path))
-        else source
-    )
-    if isinstance(values, dict) and (
-        "params" in values or values.get("distortion_model") == "equidistant"
-    ):
-        from .camera import Camera
+    from .camera import Camera
 
-        ref = Camera.read(values)
-        if ref.size != tuple(size):
-            raise ValueError("Reference calibration resolution differs from input")
-        return ref.rays(_grid(*size))[:, :2]
-    if not isinstance(values, dict):
-        raise ValueError("Expected ROS camera_info calibration")
-    try:
-        dims = values["image_width"], values["image_height"]
-        K = np.asarray(values["camera_matrix"]["data"], float).reshape(3, 3)
-        D = np.asarray(values["distortion_coefficients"]["data"], float)
-        model = values["distortion_model"]
-    except (TypeError, KeyError, ValueError) as exc:
-        raise ValueError("Expected ROS camera_info calibration") from exc
-    if dims != tuple(size):
+    ref = Camera.read(source)
+    if ref.size != tuple(size):
         raise ValueError("Reference calibration resolution differs from input")
-    if (
-        model not in ("plumb_bob", "rational_polynomial")
-        or D.ndim != 1
-        or len(D) not in (4, 5, 8, 12, 14)
-        or not np.isfinite(K).all()
-        or np.min(np.diag(K)) <= 0
-        or not np.isfinite(D).all()
-        or not np.allclose(K[2], [0, 0, 1])
-        or K[0, 1]
-        or K[1, 0]
-    ):
-        raise ValueError("Unsupported camera_info intrinsics")
-    return _rays(_grid(*size), K, D)
+    return ref.rays(_grid(*size))[:, :2]
 
 
 def check_projection(result, *, depth_mm=500.0, budget_mm=None, reference=None):
@@ -132,7 +110,12 @@ def check_projection(result, *, depth_mm=500.0, budget_mm=None, reference=None):
     if trials:
         all_k = np.array([params, *trials])
         out["parameter_ranges"] = np.stack([all_k.min(axis=0), all_k.max(axis=0)]).tolist()
-        df = float(np.max(abs(all_k[:, :2] / np.array(params[:2]) - 1)))
+        focal = all_k[:, :2]
+        if len(params) == 5:
+            # DSO's focal parameters depend on omega. Compare center derivatives
+            # as in the gray probe, while keeping parameter_ranges in raw units.
+            focal = np.array([_fov_camera(k, size).focal for k in all_k])
+        df = float(np.max(abs(focal / focal[0] - 1)))
         out["max_focal_change_pct"] = 100 * df
         if df > 0.05 and result.get("geometry") != "plane":
             errors.append("Focal length changes by over 5% on refits.")

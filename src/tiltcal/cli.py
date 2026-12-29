@@ -16,6 +16,14 @@ from .report import save
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["target"]:
+        from .target import main as target_main
+
+        return target_main(argv[1:])
+    if argv[:1] == ["points"]:
+        from .board import points_main
+
+        return points_main(argv[1:])
     if argv[:1] == ["verify"]:
         from .board import main as verify_main
 
@@ -25,7 +33,7 @@ def main(argv=None):
 
         return work_main(argv[1:], guided=argv[0] == "solve")
     p = argparse.ArgumentParser(
-        description="Recover camera intrinsics from views of a textured flat surface. Run tiltcal solve --help for ordinary scenes or multiple cameras. Run tiltcal verify --help for independent board checks."
+        description="Recover camera intrinsics from views of a textured flat surface. Run tiltcal solve --help for ordinary scenes or multiple cameras. Use tiltcal target with a chessboard, tiltcal verify for independent checks, and tiltcal points for board coordinates."
     )
     p.add_argument("source", help="directory of stills, video file, or 'demo' for generated images")
     p.add_argument("--out", type=Path, default=Path("result"), help="new or empty output directory")

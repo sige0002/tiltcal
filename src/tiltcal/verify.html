@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
 <title>TiltCal · Plane verification</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#182f39;font:16px/1.48 system-ui,sans-serif}header{background:#102a35;color:#f8fbf7}main,header div{max-width:1090px;width:94%;margin:auto}header div,section,.tools{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header div{padding:15px 0}header strong{font-size:20px}header span{font-size:14px;color:#b0d9d4;flex:1}h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:30px 0 10px}h2{font-size:20px;margin:0 0 10px}p{max-width:86ch;margin:8px 0 17px;color:#465e65}section{display:grid;grid-template-columns:repeat(4,1fr);margin:21px 0}.metric,article,aside{background:#fff;border:1px solid #d5dfdc;border-radius:13px;padding:18px;min-width:0}.metric{color:#3d5b61;font-size:14px}.metric b{display:block;font:600 clamp(18px,2.35vw,28px) ui-monospace,monospace;color:#035e56;margin-top:5px;overflow-wrap:anywhere}.cols{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}.tools{justify-content:space-between;gap:10px;margin:0 0 14px}.tools h2{margin:0}select{font:inherit;color:inherit;max-width:100%;border-radius:6px;background:#fff;border:1px solid #aec5bf;padding:6px}canvas{display:block;width:100%;max-height:540px;background:#132f3c;border-radius:7px;object-fit:contain}.legend{display:flex;gap:8px;align-items:center;font:14px ui-monospace,monospace;margin:10px 0}.ramp{flex:1;background:linear-gradient(90deg,#42ded3,#ffe79f,#ff7955);height:8px;border-radius:5px}#point,#meta{font-size:14px;min-height:2.9em;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:9px 3px;border-bottom:1px solid #d8e0df;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}td{font-family:ui-monospace,monospace}.note{margin:20px 0 45px;border-left:3px solid #027569;padding-left:14px}aside p{font-size:14px}#note[data-state=exceeded],#note[data-state=insufficient]{color:#a53617}#note{font-weight:600;color:#005f57}small{color:#486268}button{cursor:pointer;background:#d8f5ec;color:#0d3b39;border:none;border-radius:6px;padding:8px 15px;font-weight:600}button:hover{background:#a8efdf}
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#182f39;font:16px/1.48 system-ui,sans-serif}header{background:#102a35;color:#f8fbf7}main,header div{max-width:1090px;width:94%;margin:auto}header div,section,.tools{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header div{padding:15px 0}header strong{font-size:20px}header span{font-size:14px;color:#b0d9d4;flex:1}h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:30px 0 10px}h2{font-size:20px;margin:0 0 10px}p{max-width:86ch;margin:8px 0 17px;color:#465e65}section{align-items:stretch;display:grid;grid-template-columns:repeat(4,1fr);margin:21px 0}.metric,article,aside{background:#fff;border:1px solid #d5dfdc;border-radius:13px;padding:18px;min-width:0}.metric{color:#3d5b61;font-size:14px}.metric b{display:block;font:600 clamp(17px,2.1vw,23px) ui-monospace,monospace;color:#035e56;margin-top:5px;overflow-wrap:anywhere}.cols{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}.tools{justify-content:space-between;gap:10px;margin:0 0 14px}.tools h2{margin:0}select{font:inherit;color:inherit;max-width:100%;border-radius:6px;background:#fff;border:1px solid #aec5bf;padding:6px}canvas{display:block;width:100%;height:auto;background:#132f3c;border-radius:7px;object-fit:contain}.legend{display:flex;gap:8px;align-items:center;font:14px ui-monospace,monospace;margin:10px 0}.ramp{flex:1;background:linear-gradient(90deg,#42ded3,#ffe79f,#ff7955);height:8px;border-radius:5px}#point,#meta{font-size:14px;min-height:2.9em;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:9px 3px;border-bottom:1px solid #d8e0df;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}td{font-family:ui-monospace,monospace}.note{margin:20px 0 45px;border-left:3px solid #027569;padding-left:14px}aside p{font-size:14px}#note[data-state=exceeded],#note[data-state=insufficient]{color:#a53617}#note{font-weight:600;color:#005f57}small{color:#486268}button{cursor:pointer;background:#d8f5ec;color:#0d3b39;border:none;border-radius:6px;padding:8px 15px;font-weight:600}button:hover{background:#a8efdf}
 @media(max-width:780px){.cols{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr;gap:8px}.metric,article,aside{padding:12px}header span{font-size:12px}}
+#warnings:empty{display:none}#warnings{font-size:14px;color:#803e19;background:#fff4d9;border-radius:7px;padding:10px 12px 10px 32px}#extra{font-size:14px;color:#295752}#lens{overflow-wrap:anywhere}canvas{touch-action:pan-y}button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #00817a}article,aside{min-width:0}#cursor{display:block;margin-top:8px;overflow-wrap:anywhere;user-select:all;font-size:13px}td{overflow-wrap:anywhere}tr[tabindex]{cursor:pointer}tr[tabindex]:hover,tr[tabindex]:focus{background:#e5faf2}
+#target{margin:15px 0 19px;border:1px solid #c3dcd5;border-radius:9px;padding:12px 16px;background:#edf9f5}#target p{max-width:none;margin:6px 0;font-size:14px}.metric small{font:15px system-ui,sans-serif}#baseline{font-weight:600}
 </style>
 </head>
 <body>
@@ -15,20 +17,22 @@
 <main>
 <h1>How far off are the unused points?</h1>
 <p>Each board pose uses alternating corners. The remaining corners measure position error in the board plane. Lens parameters stay fixed.</p>
-<div id="note"></div>
+<div id="note"></div><ul id="warnings"></ul>
 <section>
 <div class="metric">Usable views<b id="views"></b></div>
 <div class="metric">Checked points<b id="points"></b></div>
 <div class="metric">Median error<b id="median"></b></div>
 <div class="metric">Largest error<b id="maximum"></b></div>
 </section>
+<div id="target" hidden><strong>Board calibration · reserved views from this recording</strong><p id="training"></p><p id="baseline"></p><p>The last fifth of the samples was set aside before board detection. Compare against OpenCV using all distinct detected development views and five distortion coefficients. Check a fresh recording before reuse.</p></div>
+<article id="pair" hidden style="margin-bottom:16px"><h2>Same corners, two calibrations</h2><div id="common"></div><table><thead><tr><th>Lens</th><th>Views</th><th>Median</th><th>p95</th><th>Max</th></tr></thead><tbody id="pairs"></tbody></table><p id="other"></p><small>Errors use only shared views. The budget and the map below refer to the primary lens. Both sets of poses and unused points are in checks.json.</small></article>
 <div class="cols">
 <article>
 <div class="tools"><h2>Where errors occur</h2><select aria-label="Show board view" id="frame"></select></div>
 <canvas id="map" width="960" height="720" role="img" aria-label="Measured positions colored by error on the image plane"></canvas>
 <div class="legend">0<span class="ramp"></span><span id="end"></span></div>
-<small>White rings mark budget exceedances. The grid shows stored image coordinates.</small>
-<p id="point" aria-live="polite">Move over a point or tap it for its measured error.</p>
+<small>White rings mark errors over budget. In one view, pale crosses mark pose inputs. The two arrows show the board’s local axes.</small>
+<p id="point" aria-live="polite">Move over a point or tap it for its measured error.</p><div id="extra"></div><code id="cursor"></code>
 </article>
 <aside><h2>View details</h2><p id="meta"></p><table><thead><tr><th>Point (px)</th><th id="unit"></th><th>Error (px)</th></tr></thead><tbody id="rows"></tbody></table><p>Up to eight largest errors in this selection. All checks and plane poses are in the JSON.</p><h2>Source lens</h2><p id="lens"></p></aside>
 </div>
@@ -43,18 +47,72 @@ const dims=data.image_size, canvas=el('map'), ctx=canvas.getContext('2d'), menu=
 canvas.height=Math.round(canvas.width*dims[1]/dims[0]);
 const scale=canvas.width/dims[0], cap=data.error?Math.max(data.error.p95,1e-8):1;
 set('views',data.usable+' / '+data.sampled);set('points',data.checks);set('unit',data.unit);
-set('maximum',data.error?label(data.error.maximum):'—');set('median',data.error?label(data.error.median):'—');
+for(const [name,key] of [['maximum','maximum'],['median','median']]){
+ set(name,data.error?data.error[key].toLocaleString('en',{maximumSignificantDigits:4}):'—');
+ if(data.error){const unit=document.createElement('small');unit.textContent=' '+data.unit;el(name).append(unit)}
+}
+if(data.target){
+ el('target').hidden=false;
+ const t=data.target,b=t.opencv;
+ set('training',t.model+' · '+t.retained+' of '+t.development+' development views used · fit RMS '+t.fit_rms_px.toFixed(3)+' px · board normal span '+t.normal_span_deg.toFixed(1)+'° · focal span across folds '+(100*t.fold_focal_span).toFixed(2)+'%');
+ const equal=b?.same_views&&data.error&&b.error&&b.checks===data.checks&&b.unit===data.unit;
+ set('baseline',equal?'95th percentile on the same '+data.checks+' corners · TiltCal '+label(data.error.p95)+' · OpenCV '+label(b.error.p95):'No comparison on identical usable views.');
+}
+if (data.paired) {
+ const p=data.paired;
+ el('pair').hidden=false;
+ set('common',p.checks+' shared points in '+p.views+' of '+data.sampled+' views · '+data.unit);
+ for(const [caption,used,err] of [['Primary',data.usable,p.primary_error],['Other',p.other_usable,p.other_error]]){
+  const row=el('pairs').insertRow();
+  for(const value of [caption,used,...['median','p95','maximum'].map(k=>err?err[k].toPrecision(4):'—')])row.insertCell().textContent=value;
+ }
+ set('other','Comparison · '+p.distortion_model+' · '+p.camera_status+' · '+p.other_status+' '+p.warnings.join(' '));
+}
 set('end',data.error?label(cap)+' +':'No data');
-set('lens',dims.join(' × ')+' px · '+data.camera_status+' · '+data.grid.join(' × ')+' inner corners'+(data.square_mm?' · '+data.square_mm+' mm pitch':' · pitch unknown'));
+for(const w of data.warnings||[]){const li=document.createElement('li');li.textContent=w;el('warnings').append(li)}
+set('lens',dims.join(' × ')+' px · '+data.distortion_model+' · '+data.camera_status+' · '+data.grid.join(' × ')+' inner corners'+(data.square_mm?' · '+data.square_mm+' mm pitch':' · pitch unknown'));
 el('note').dataset.state=data.status;
 set('note',data.status==='insufficient'?'No usable checks. Confirm the grid dimensions and try sharper views.':data.budget_mm==null?'No tolerance specified.':(data.status==='exceeded'?'Some observed points exceed ':'All measured points are within ')+label(data.budget_mm)+'.');
 menu.add(new Option('All views',-1));
 data.views.forEach((v,i)=>menu.add(new Option((i+1)+' · '+v.frame+(v.reason?' (unused)':''),i)));
+const previews=new Map();
 let points=[];
+function details(p){
+ set('point',p.frame+' · ('+p.pixel.map(v=>v.toFixed(1)).join(', ')+') px · expected ('+p.expected.map(v=>v.toFixed(2)).join(', ')+') · measured ('+p.measured.map(v=>v.toFixed(2)).join(', ')+') · error '+label(p.error)+' · '+p.error_px.toFixed(3)+' px'+(p.other!=null?' · comparison '+label(p.other):'')+(p.outside_fit_hull?' · outside fit hull':''));
+}
+function inputs(r){
+ const pixel=p=>[(p[0]+.5)*scale,(p[1]+.5)*canvas.height/dims[1]];
+ ctx.save();ctx.strokeStyle='#cbe4e4';ctx.lineWidth=1.8;
+ for(const p of r.fit_pixels){const [x,y]=pixel(p);ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);ctx.stroke()}
+ const [x,y]=pixel(r.fit_pixels[0]);
+ for(let d=0; d<2; ++d){
+   const j=r.fit_xy.findIndex(p=>p[d]>0&&Math.abs(p[1-d])<1e-9);
+   if(j<0)continue;
+   const [a,b]=pixel(r.fit_pixels[j]), angle=Math.atan2(b-y,a-x);
+   ctx.strokeStyle=d?'#d6dcff':'#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);
+   for(const t of [-.4,.4]){ctx.moveTo(a,b);ctx.lineTo(a-13*Math.cos(angle+t),b-13*Math.sin(angle+t))}ctx.stroke();
+   ctx.font='bold 19px system-ui';ctx.fillStyle=ctx.strokeStyle;ctx.fillText(d?'Y':'X',a+6,b-8);
+ }
+ ctx.restore();
+}
 function paint(){
  const index=Number(menu.value),v=data.views[index],r=v?.result;
- points=(index<0?data.views:[v]).flatMap(row=>(row.result?.checks||[]).map(p=>({...p,frame:row.frame}))).sort((a,b)=>a.error-b.error);
- ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#ffffff27';ctx.lineWidth=1;
+ points=(index<0?data.views:[v]).flatMap(row=>(row.result?.checks||[]).map((p,i)=>({...p,frame:row.frame,other:row.comparison?.checks[i]?.error}))).sort((a,b)=>a.error-b.error);
+ set('cursor','');
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(v?.preview_jpeg){
+   let im=previews.get(index);
+   if(!im){
+     im=new Image();previews.set(index,im);
+     im.onload=()=>{if(Number(menu.value)===index)paint()};
+     im.src='data:image/jpeg;base64,'+v.preview_jpeg;
+   }
+   if(im.complete&&im.naturalWidth){
+     ctx.globalAlpha=.6;ctx.drawImage(im,0,0,canvas.width,canvas.height);ctx.globalAlpha=1
+   }
+ }
+ if(r)inputs(r);
+ set('extra',r?'Pose tilt '+r.tilt_deg.toFixed(1)+'° · median error '+label(r.check_error.median)+(r.uncorrected_homography?' · raw homography '+label(r.uncorrected_homography.median):''):'Select a single view to inspect its fitted axes and compare against a raw homography.');ctx.strokeStyle='#ffffff27';ctx.lineWidth=1;
  for(let i=1;i<=9;i++){const x=canvas.width*i/10,y=canvas.height*i/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke()}
  const color=[ [66,222,211],[255,231,159],[255,121,85] ];
  for(const p of points){
@@ -67,14 +125,18 @@ function paint(){
  set('meta',!v?'All positions in the supplied images. Colors saturate at the 95th percentile.':v.reason||('Pose fit RMS '+r.fit_rms_px.toFixed(3)+' px · '+r.check_count+' unused points · '+r.checks.filter(p=>p.outside_fit_hull).length+' outside the fit hull · '+r.alternatives.length+' other pose solutions'));
  const tbody=el('rows');tbody.replaceChildren();
  for(const p of points.slice(-8).reverse()){
-  const row=tbody.insertRow();for(const value of [p.pixel.map(Math.round).join(', '),p.error.toPrecision(3),p.error_px.toFixed(2)]) row.insertCell().textContent=value;
+  const row=tbody.insertRow();row.tabIndex=0;row.onfocus=row.onclick=()=>details(p);for(const value of [p.pixel.map(Math.round).join(', '),p.error.toPrecision(3),p.error_px.toFixed(2)]) row.insertCell().textContent=value;
  }
 }
 menu.onchange=paint;
 canvas.onpointermove=canvas.onpointerdown=e=>{
  let best=25,hit; const b=canvas.getBoundingClientRect();
  for(const p of points){const d=Math.hypot((p.pixel[0]+.5)*b.width/dims[0]+b.left-e.clientX,(p.pixel[1]+.5)*b.height/dims[1]+b.top-e.clientY);if(d<best){best=d;hit=p}}
- if(hit)set('point',hit.frame+' · ('+hit.pixel.map(v=>v.toFixed(1)).join(', ')+') px · '+label(hit.error)+' · '+hit.error_px.toFixed(3)+' px'+(hit.outside_fit_hull?' · outside fit hull':''));
+ if(hit)details(hit);
+ if(e.type==='pointerdown'&&+menu.value>=0&&data.views[+menu.value].result){
+  const x=Math.min(dims[0]-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*dims[0]))), y=Math.min(dims[1]-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*dims[1])));
+  set('cursor','tiltcal points checks.json --view '+(+menu.value+1)+' --uv '+x+' '+y);
+ }
 };
 el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='checks.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 paint();

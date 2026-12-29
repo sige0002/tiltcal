@@ -40,6 +40,7 @@ def solve(
     *,
     geometry="adaptive",
     frames=32,
+    native_size=None,
     color_order="rgb",
     depth_mm=500.0,
     budget_mm=None,
@@ -53,9 +54,12 @@ def solve(
 
     A sequence is sampled uniformly. Iterators supply their first `frames` items.
     The adaptive default tests pixel curvature before selecting guided or fov.
-    Choose geometry="guided" or "fov" to specify a lens family.
+    Choose geometry="guided", "fov" or "fisheye" to specify a lens family.
+    For stretched images, set native_size=(width,height) before full-frame resizing.
     Pass color_order="bgr" for arrays from OpenCV. Paths decode in stored
     orientation. Optional reference comparisons run after lens estimation.
+    The result includes hashes of the sampled grayscale frames so later
+    checks can detect exact pixel reuse. Re-encoding can change these hashes.
     """
     if color_order not in ("rgb", "bgr"):
         raise ValueError("color_order must be rgb or bgr")
@@ -71,13 +75,21 @@ def solve(
         images = inputs(raw, frames, start, duration, topic)
     if check_gray:
         images = [(name, im.copy()) for name, im in images]
+    digests = []
     result = estimate(
-        images, geometry=geometry, depth_mm=depth_mm, budget_mm=budget_mm, reference=reference
+        stream._record_frames(images, digests),
+        geometry=geometry,
+        native_size=native_size,
+        depth_mm=depth_mm,
+        budget_mm=budget_mm,
+        reference=reference,
     )
+    result["frame_sha256_gray"] = digests
     if check_gray and result["params"] is not None:
         alternate = estimate(
             ((name, im & 254) for name, im in images),
             geometry=geometry,
+            native_size=native_size,
             depth_mm=depth_mm,
             budget_mm=budget_mm,
         )
@@ -97,6 +109,6 @@ def solve(
 
 def analyze(source, *, geometry="scene", **options):
     """Preserve the 0.3 default and allow geometry='guided' for the new pipeline."""
-    if geometry in ("adaptive", "guided", "fov"):
+    if geometry in ("adaptive", "guided", "fov", "fisheye"):
         return solve(source, geometry=geometry, **options)
     return stream.analyze(source, geometry=geometry, **options)

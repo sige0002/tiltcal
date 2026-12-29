@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-GROUPS = ("ath", "ch", "mono", "even", "droid", "euroc", "tum")
+GROUPS = ("ath", "ch", "mono", "even", "vi", "later", "droid", "euroc", "tum")
 EXTRA = ("FULL", "RELAX", "FISH")
 ENV = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
 
@@ -19,6 +19,10 @@ ENV = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_N
 def runs(args, group):
     if args.stage == "release":
         return ["adaptive"]
+    if args.stage == "angular":
+        return ["fisheye"] if group in ("mono", "even", "vi", "later") else []
+    if group in ("vi", "later"):
+        return ["FOV", "FISH", "FISH4", "RELAX"] if args.stage == "wide" else []
     if args.stage == "wide":
         if group == "euroc":
             return ["FOV", "RELAX", "FISH"]
@@ -48,9 +52,9 @@ def command(args, src, method):
             repo,
             ["bench/bundle/predict.py", folder, "bundle", src],
         )
-    if method in ("guided", "first", "gray", "adaptive"):
-        if method == "adaptive":
-            dst = folder / "adaptive"
+    if method in ("guided", "first", "gray", "adaptive", "fisheye"):
+        if method in ("adaptive", "fisheye"):
+            dst = folder / method
         else:
             if method == "first":
                 repo = args.first
@@ -63,6 +67,8 @@ def command(args, src, method):
             else:
                 dst = args.root / {"first": "ft1", "guided": "ft2", "gray": "gray"}[method]
         cmd = ["bench/indoor/predict.py", dst, src]
+        if method == "fisheye":
+            cmd.append("--fisheye")
         if method == "gray":
             cmd.append("--gray")
         return dst / (src.name + ".json"), repo, cmd
@@ -80,7 +86,7 @@ def command(args, src, method):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("stage", choices=("history", "release", "controls", "wide"))
+    parser.add_argument("stage", choices=("history", "release", "controls", "wide", "angular"))
     parser.add_argument("--first", type=Path)
     parser.add_argument("--second", type=Path)
     parser.add_argument("--colmap", default="colmap")

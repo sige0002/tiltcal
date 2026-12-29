@@ -161,6 +161,7 @@ def verify_plane(
         fit_count=len(uv),
         check_count=len(val),
         fit_rms_px=rms,
+        tilt_deg=float(np.degrees(np.arccos(np.clip(abs(T[2, 2]), 0.0, 1.0)))),
         plane_to_camera=homogeneous.tolist(),
         check_error=_stats(error),
         uncorrected_homography=homography,

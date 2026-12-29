@@ -3,17 +3,23 @@
 from .api import analyze, solve
 from .board import verify_board
 from .camera import Camera
-from .export import camera_info
+from .colmap import read_colmap
+from .export import ImageTransform, camera_info, reframe
 from .frames import calibrate, observations
 from .session import analyze_many, save_session
 from .solver import Insufficient, fit
+from .target import calibrate_board
 from .verify import plane_points, verify_plane
 
 __all__ = [
     "Camera",
+    "read_colmap",
+    "ImageTransform",
+    "reframe",
     "verify_plane",
     "plane_points",
     "verify_board",
+    "calibrate_board",
     "analyze",
     "solve",
     "analyze_many",

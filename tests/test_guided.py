@@ -80,3 +80,34 @@ def test_no_dewarp_when_evidence_is_weak(monkeypatch):
         "tiltcal.guided.distortion_grid", lambda *a: [(200.0, 0.0), (220.0, -0.4), (218.0, -0.8)]
     )
     assert _shape(None, (320, 240), {}) == pytest.approx(-0.6)
+
+
+def test_do_not_count_the_same_track_twice():
+    from tiltcal.guided import _additional
+
+    raw = np.array([[[4.0 + i, 9.0], [25.0, 18.0 + i]] for i in range(5)])
+    new = np.repeat(raw[:, :1, :], 5, axis=1)
+    new[:, 0] += 0.4  # within a 0.6 px disk
+    new[:, 1] += 0.5  # outside that disk
+    new[2:, 2] = np.nan  # not enough common frames
+    new[3:, 3] = np.nan
+    new[2:, 4] = raw[2:, 1]
+    new[-1, 4] += 2  # two separate matches to two different tracks
+    np.testing.assert_equal(_additional(raw, new), new[:, [1, 2, 4]])
+    np.testing.assert_equal(_additional(raw[:, :0], new), new)
+    np.testing.assert_equal(_additional(raw, new[:, :0]), new[:, :0])
+
+
+def test_full_frame_stretch_retains_pixel_centers():
+    from tiltcal.adjust import Lens
+    from tiltcal.bundle import _native
+    from tiltcal.matches import sample
+
+    frames = [(str(i), np.zeros((288, 384), np.uint8)) for i in range(8)]
+    images, _, size = sample(frames, native_size=(768, 512))
+    assert size == (384, 288) and images[0].shape == (512, 768)
+    lens = Lens((768, 512), 650)
+    np.testing.assert_allclose(_native(lens, size)[:4], [325, 365.625, 191.5, 143.5])
+    for invalid in [True, (0, 1), (6000, 100), (640.0, 480), (320, 240, 3)]:
+        with pytest.raises(ValueError):
+            sample(frames, native_size=invalid)

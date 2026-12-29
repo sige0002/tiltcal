@@ -15,12 +15,15 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("images", type=Path)
     p.add_argument("--gray", action="store_true")
+    p.add_argument("--fisheye", action="store_true")
     args = p.parse_args()
     if len(list(args.images.glob("*.png"))) != 32:
         p.error("Expected 32 PNGs")
     cv.setNumThreads(1)
     t = perf_counter()
-    result = solve(args.images, check_gray=args.gray)
+    result = solve(
+        args.images, check_gray=args.gray, geometry="fisheye" if args.fisheye else "adaptive"
+    )
     result["elapsed_s"] = perf_counter() - t
     args.output.mkdir(exist_ok=True, parents=True)
     with (args.output / (args.images.name + ".json")).open("x") as f:

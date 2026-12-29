@@ -170,3 +170,19 @@ def test_repeat_budget_applies_to_both_recordings():
     assert a["status"] == b["status"] == "review"
     assert b["repeat_name"] == "one"
     assert a["projection"]["repeat"]["max_mm"] == pytest.approx(20.5)
+
+
+def test_compare_target_camera_and_full_resolution(tmp_path):
+    import json
+
+    from tiltcal import Camera
+
+    cam = Camera.read(result())
+    target = dict(K=cam.K.tolist(), distortion=cam.distortion.tolist(), image_size=cam.size)
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps(target))
+    for ref in [path, target, cam, result(), camera_info(result())]:
+        diff, _ = check_projection(result(), reference=ref)
+        assert diff["reference"]["max_mm"] < 1e-9
+    with pytest.raises(ValueError, match="resolution"):
+        check_projection(result(), reference=Camera.read(cam.K))

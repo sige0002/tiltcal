@@ -1,5 +1,6 @@
 """One color-to-gray path for stills and videos, with a scene stability probe."""
 
+import hashlib
 import platform
 from pathlib import Path
 
@@ -13,15 +14,27 @@ from .matches import inputs
 from .work import analyze as _fit
 
 
+def _record_frames(images, digests):
+    """Hash the sampled grayscale pixels before resize or a gray-bit probe."""
+    for name, image in images:
+        if isinstance(image, np.ndarray) and image.dtype == np.uint8 and image.ndim == 2:
+            digests.append(hashlib.sha256(np.ascontiguousarray(image)).hexdigest())
+        yield name, image
+
+
+def _still(path):
+    image = cv.imread(str(path), cv.IMREAD_COLOR | cv.IMREAD_IGNORE_ORIENTATION)
+    if image is None:
+        raise ValueError(f"Unreadable image {path.name}")
+    return cv.cvtColor(image, cv.COLOR_BGR2GRAY)
+
+
 def _stills(path, maximum):
     # libpng's built-in grayscale conversion and cvtColor can differ by one
     # count. Decode in color so a lossless export of a video uses the same pixels.
     files = sorted(p for p in path.iterdir() if p.suffix.lower() in _EXT and p.is_file())
     for i in _indices(len(files), maximum):
-        image = cv.imread(str(files[i]), cv.IMREAD_COLOR | cv.IMREAD_IGNORE_ORIENTATION)
-        if image is None:
-            raise ValueError(f"Unreadable image {files[i].name}")
-        yield files[i].name, cv.cvtColor(image, cv.COLOR_BGR2GRAY)
+        yield files[i].name, _still(files[i])
 
 
 def _probe(r, alternate):
@@ -125,7 +138,9 @@ def analyze(
     if check_gray and not file_input:
         # Some iterators reuse a single mutable image buffer.
         buffered = [(name, np.copy(image)) for name, image in read()]
-    result = fit(read() if buffered is None else iter(buffered), reference)
+    digests = []
+    result = fit(_record_frames(read() if buffered is None else buffered, digests), reference)
+    result["frame_sha256_gray"] = digests
     scene_check = (
         result.get("geometry") == "scene" and result["status"] == "candidate" and file_input
     )

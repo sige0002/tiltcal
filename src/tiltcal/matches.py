@@ -82,7 +82,17 @@ def inputs(path, maximum, start, duration, topic):
     return islice(path, maximum)
 
 
-def sample(stream):
+def sample(stream, *, native_size=None):
+    """Use the pre-stretch aspect ratio for fitting and retain the input frame size."""
+    if native_size is not None:
+        if (
+            not isinstance(native_size, (list, tuple))
+            or len(native_size) != 2
+            or any(
+                not isinstance(n, (int, np.integer)) or not 96 <= n <= 10**6 for n in native_size
+            )
+        ):
+            raise ValueError("native_size must be a positive (width, height) in pixels")
     images = []
     names = []
     for name, im in stream:
@@ -92,8 +102,11 @@ def sample(stream):
             h, w = im.shape
             if min(w, h) < 96:
                 raise ValueError("Images too small")
-            r = min(1.0, 960 / max(w, h))
-            target = (round(w * r), round(h * r))
+            a, b = (w, h) if native_size is None else native_size
+            r = min(1.0, 960 / max(a, b))
+            target = (round(a * r), round(b * r))
+            if native_size is not None and min(target) < 48:
+                raise ValueError("Insufficient working resolution after restoring aspect ratio")
         if im.shape != (h, w):
             raise ValueError("Camera stream changed resolution")
         names.append(str(name))

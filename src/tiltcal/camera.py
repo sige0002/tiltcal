@@ -17,12 +17,61 @@ def _points(x, width):
     return a
 
 
+def _size(size):
+    try:
+        values = tuple(size)
+    except TypeError as exc:
+        raise ValueError("Expected positive camera dimensions") from exc
+    if len(values) != 2 or any(
+        isinstance(n, bool) or not isinstance(n, (int, np.integer)) or n <= 0 for n in values
+    ):
+        raise ValueError("Expected positive camera dimensions")
+    return tuple(map(int, values))
+
+
 def _ratio(a, b):
     return np.divide(a, b, out=np.ones_like(b), where=b != 0)
 
 
 def _fov_factor(omega):
-    return 2 * np.tan(omega / 2)
+    # At this scale the linear limit is exact to float64 precision. It
+    # also avoids rounding a subnormal omega to zero in the half-angle.
+    return omega if abs(omega) < 1e-8 else 2 * np.tan(omega / 2)
+
+
+def _radial_limit(model, distortion):
+    """First stationary point or pole on the central radial branch, in ray units."""
+    if model == "fov":
+        return np.inf
+    # Write distorted radius as r P(t)/Q(t), t=r². For fisheye r is the
+    # incidence angle. A positive slope at a sample alone cannot rule out
+    # a second fold or pole between that sample and the optical axis.
+    if model == "equidistant":
+        p = np.r_[1.0, distortion]
+        q = np.ones(1)
+    else:
+        d = np.zeros(8)
+        d[: min(8, len(distortion))] = distortion[:8]
+        p, q = np.r_[1.0, d[[0, 1, 4]]], np.r_[1.0, d[5:8]]
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            # Numerator of the derivative, (P + 2tP')Q - 2tPQ'.
+            slope = np.convolve(p * (1 + 2 * np.arange(len(p))), q) - np.convolve(
+                p, q * (2 * np.arange(len(q)))
+            )
+            # Ascending coefficients give roots in 1/t with leading coefficient 1.
+            roots = np.r_[np.roots(slope), np.roots(q)]
+    except (FloatingPointError, np.linalg.LinAlgError) as exc:
+        raise ValueError("Unstable lens distortion") from exc
+    if not np.isfinite(roots).all():
+        raise ValueError("Unstable lens distortion")
+    positive = roots.real[(roots.real > 0) & (abs(roots.imag) <= 1e-8 * roots.real)]
+    if not len(positive):
+        return np.inf
+    radius = 1.0 / np.sqrt(positive.max())
+    if model == "equidistant":
+        return np.tan(radius) if radius < np.pi / 2 else np.inf
+    return radius
 
 
 @dataclass(frozen=True, eq=False)
@@ -59,21 +108,27 @@ class Camera:
         if self.model == "fov" and abs(D[0]) >= np.pi:
             raise ValueError("Invalid FOV omega")
         if self.size is not None:
-            if len(self.size) != 2 or not all(
-                isinstance(n, (int, np.integer)) and n > 0 for n in self.size
-            ):
-                raise ValueError("Expected positive camera dimensions")
-            object.__setattr__(self, "size", tuple(map(int, self.size)))
+            object.__setattr__(self, "size", _size(self.size))
         K.setflags(write=False)
         D.setflags(write=False)
         object.__setattr__(self, "K", K)
         object.__setattr__(self, "distortion", D)
 
+    @staticmethod
+    def _source(camera):
+        if not isinstance(camera, (str, Path)):
+            return camera
+        path = Path(camera)
+        if path.name.lower() in ("cameras.txt", "cameras.bin"):
+            from .colmap import read_colmap
+
+            return read_colmap(path)
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+
     @classmethod
     def read(cls, camera, distortion=None):
-        """Read a TiltCal result, ROS YAML, Camera, or OpenCV K and optional D."""
-        if isinstance(camera, (str, Path)):
-            camera = yaml.safe_load(Path(camera).read_text(encoding="utf-8"))
+        """Read a TiltCal result, ROS YAML, COLMAP cameras.txt/.bin, Camera or OpenCV K and D."""
+        camera = cls._source(camera)
         if isinstance(camera, (dict, cls)) and distortion is not None:
             raise ValueError("For custom distortion provide a 3x3 camera matrix")
         if isinstance(camera, cls):
@@ -86,14 +141,12 @@ class Camera:
                 if v is None:
                     raise ValueError("The input has no lens estimate")
                 model = camera.get("distortion_model", "plumb_bob")
-                if (model == "fov" and len(v) != 5) or (
-                    model != "fov" and (model != "plumb_bob" or len(v) != 6)
-                ):
+                if len(v) != {"plumb_bob": 6, "fov": 5, "equidistant": 8}.get(model):
                     raise ValueError("Invalid TiltCal parameter count or model")
                 fx, fy, cx, cy, *d = v
                 return cls(
                     [[fx, 0, cx], [0, fy, cy], [0, 0, 1]],
-                    d if model == "fov" else [*d, 0, 0, 0],
+                    [*d, 0, 0, 0] if model == "plumb_bob" else d,
                     (camera["width"], camera["height"]),
                     model,
                 )
@@ -120,7 +173,11 @@ class Camera:
         f = self.K.diagonal()[:2]
         if self.model == "fov" and self.distortion[0]:
             omega = self.distortion[0]
-            return f * (_fov_factor(omega) / omega)
+            with np.errstate(over="ignore"):
+                effective = f * (_fov_factor(omega) / omega)
+            if not np.isfinite(effective).all():
+                raise ValueError("Nonfinite FOV focal derivative")
+            return effective
         return f.copy()
 
     def project(self, xyz):
@@ -128,41 +185,55 @@ class Camera:
         xyz = _points(xyz, 3)
         if (xyz[:, 2] <= 0).any():
             raise ValueError("Expected forward-facing points")
+        uv = self._project(xyz)
+        if not np.isfinite(uv).all():
+            raise ValueError("Projection failed")
+        return uv
+
+    def _project(self, xyz):
         k, d = self.K, self.distortion
         if self.model == "fov":
             p = xyz[:, :2] / xyz[:, 2:3]
             omega = d[0]
             if omega:
-                r = np.linalg.norm(p, axis=1, keepdims=True)
+                r = np.hypot(p[:, :1], p[:, 1:])
                 p = p * _ratio(np.arctan(r * _fov_factor(omega)), r * omega)
             uv = p * k.diagonal()[:2] + k[:2, 2]
         elif self.model == "equidistant":
             uv = cv.fisheye.projectPoints(xyz[:, None], np.zeros(3), np.zeros(3), k, d)[0][:, 0]
         else:
             uv = cv.projectPoints(xyz, np.zeros(3), np.zeros(3), k, d)[0][:, 0]
-        if not np.isfinite(uv).all():
-            raise ValueError("Projection failed")
         return uv
 
-    def rays(self, pixels):
-        """N×3 rays with Z=1. Multiply each row by optical depth in the chosen unit."""
-        uv = _points(pixels, 2)
+    def _inverse(self, uv):
         k, d = self.K, self.distortion
         if self.model == "fov":
             p = (uv - k[:2, 2]) / k.diagonal()[:2]
             omega = d[0]
             if omega:
-                r = np.linalg.norm(p, axis=1, keepdims=True)
-                if (r * abs(omega) >= np.pi / 2).any():
-                    raise ValueError("FOV pixel beyond the forward hemisphere")
+                r = np.hypot(p[:, :1], p[:, 1:])
                 p = p * _ratio(np.tan(omega * r), _fov_factor(omega) * r)
+                p[r[:, 0] * abs(omega) >= np.pi / 2] = np.nan
         elif self.model == "equidistant":
             p = cv.fisheye.undistortPoints(uv[:, None], k, d)[:, 0]
         else:
-            from .diagnostics import _rays
+            from .diagnostics import _undistort
 
-            p = _rays(uv, k, d)
-            return np.c_[p, np.ones(len(p))]
+            p = _undistort(uv, k, d)
+        return p
+
+    def rays(self, pixels):
+        """N×3 rays with Z=1. Multiply each row by optical depth in the chosen unit."""
+        uv = _points(pixels, 2)
+        p = self._inverse(uv)
+        if self.model == "fov" and not np.isfinite(p).all():
+            raise ValueError("FOV pixel beyond the forward hemisphere")
+        # Multiple roots can reproject to the same pixel. Reject an inverse
+        # beyond the first radial turning point even if its residual is zero.
+        if self.model != "fov" and np.any(self.distortion):
+            limit = _radial_limit(self.model, self.distortion)
+            if np.any(np.hypot(*p.T) >= limit):
+                raise ValueError("Lens inversion crossed a radial fold or pole")
         xyz = np.c_[p, np.ones(len(p))]
         if (
             not np.isfinite(xyz).all()
@@ -176,9 +247,17 @@ class Camera:
 
         The default output keeps the stored resolution, principal point and
         local scale. Supply a new K to trade peripheral coverage for resolution.
+        Invalid entries are (-1, -1). A valid map entry must be in bounds, stay
+        on the central radial branch and round-trip within 0.2 pixels in both
+        images. Use the mask even when OpenCV uses a nonconstant border mode.
         """
         if self.size is None:
             raise ValueError("Supply the source image size")
+        if size is not None:
+            size = _size(size)
+        # cv.remap requires both source and destination dimensions < SHRT_MAX.
+        if max(self.size + (size or ())) >= np.iinfo(np.int16).max:
+            raise ValueError("OpenCV remap requires camera dimensions below 32767")
         if K is None:
             K = self.K.copy()
             K[0, 0], K[1, 1] = self.focal
@@ -188,10 +267,41 @@ class Camera:
                 K[:2, 2] = (K[:2, 2] + 0.5) * scale - 0.5
         dest = Camera(K, np.zeros(5), self.size if size is None else size)
         w, h = dest.size
-        grid = np.empty((h, w, 2), np.float32)
-        for top in range(0, h, 128):
-            y, x = np.mgrid[top : min(top + 128, h), :w]
-            p = (np.stack([x, y], axis=-1).reshape(-1, 2) - dest.K[:2, 2]) / dest.focal
-            grid[top : top + 128] = self.project(np.c_[p, np.ones(len(p))]).reshape(*x.shape, 2)
-        valid = np.all((grid >= 0) & (grid <= np.subtract(self.size, 1)), axis=-1)
-        return grid, valid, dest
+        limit = _radial_limit(self.model, self.distortion)
+        grid = np.full((w * h, 2), -1, np.float32)
+        valid = np.zeros(w * h, bool)
+        # OpenCV also allocates projection Jacobians. Bound the number of
+        # temporary points independently of the output width and height.
+        block = 16384
+        for start in range(0, len(grid), block):
+            indices = np.arange(start, min(start + block, len(grid)))
+            pixels = np.column_stack((indices % w, indices // w))
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                ids, source = self._remap(pixels, dest, limit)
+            grid[start + ids] = source
+            valid[start + ids] = True
+        return grid.reshape(h, w, 2), valid.reshape(h, w), dest
+
+    def _remap(self, pixels, dest, limit):
+        """Validate each float32 mapping independently, including nonradial terms."""
+        rays = (pixels - dest.K[:2, 2]) / dest.focal
+        ids = np.flatnonzero(np.hypot(*rays.T) < limit)
+        if not len(ids):
+            return ids, rays[:0]
+        source = self._project(np.c_[rays[ids], np.ones(len(ids))])
+        bound = np.subtract(self.size, 1)
+        inside = ((source >= -1e-8) & (source <= bound + 1e-8)).all(axis=1)
+        ids = ids[inside]
+        # Test the actual values supplied to cv.remap, including map rounding.
+        uv = np.clip(source[inside], 0, bound).astype(np.float32).astype(float)
+        if not len(ids):
+            return ids, uv
+        back = self._inverse(uv)
+        error = (back - rays[ids]) * dest.focal
+        ok = np.isfinite(back).all(axis=1) & (np.hypot(*error.T) <= 0.2)
+        ids, uv = ids[ok], uv[ok]
+        if not len(ids):
+            return ids, uv
+        restored = self._project(np.c_[back[ok], np.ones(len(ids))])
+        ok = np.hypot(*(restored - uv).T) <= 0.2
+        return ids[ok], uv[ok]

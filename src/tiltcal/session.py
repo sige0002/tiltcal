@@ -16,7 +16,11 @@ from .export import camera_info
 
 
 def compare_repeat(first, second):
-    """Compare independent recordings made with the same fixed camera setup."""
+    """Compare recordings made with the same fixed camera setup.
+
+    Exact grayscale matches reveal some shared frames. Missing hashes or
+    different encodings can hide overlap, so use separate recordings.
+    """
     if first.get("params") is None or second.get("params") is None:
         return None, "One recording has no estimate. Repeat the capture with more motion."
     size = (first["width"], first["height"])
@@ -25,12 +29,23 @@ def compare_repeat(first, second):
     a, b = first["projection"], second["projection"]
     if a["depth_mm"] != b["depth_mm"] or a["budget_mm"] != b["budget_mm"]:
         raise ValueError("Use the same depth and budget for both recordings")
+    frames = [set(r.get("frame_sha256_gray", ())) for r in (first, second)]
+    shared = len(frames[0] & frames[1])
+    # Withhold a repeat comparison if at least half of either set of
+    # distinct samples is shared. Report smaller overlaps alongside the grid.
+    if shared and 2 * shared >= min(map(len, frames)):
+        return None, (
+            "At least half the distinct frames in one recording also occur in the other. "
+            "Capture a separate recording."
+        )
     try:
         grid = _distances(
             rays(first["params"], size), [rays(second["params"], size)], a["depth_mm"]
         )
     except ValueError:
         return None, "Could not compare repeats. Check the projection and edge coverage."
+    if shared:
+        grid["shared_frames"] = shared
     if a["budget_mm"] is not None and grid["max_mm"] > a["budget_mm"]:
         return grid, "Grid maximum exceeds the requested budget (repeat)."
     if grid["p90_mm"] > 0.06 * a["depth_mm"]:
@@ -50,6 +65,14 @@ def _attach_repeat(entries):
             continue
         r["projection"]["repeat"] = grid
         r["repeat_name"] = entries[1 - i]["name"]
+        if grid and grid.get("shared_frames"):
+            shared = grid["shared_frames"]
+            unit = "frame" if shared == 1 else "frames"
+            r["repeat_notice"] = (
+                f"The repeat check contains {shared} shared grayscale {unit}. "
+                "Use separate recordings for independent evidence."
+            )
+            r.setdefault("guidance", []).insert(0, r["repeat_notice"])
         if warning:
             r["flags"].append(warning)
         if statuses[1 - i] != "candidate":

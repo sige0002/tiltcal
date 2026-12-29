@@ -191,8 +191,9 @@ def fit(state, xy, mask, count=1, steps=12, sigma=1.0, weights=None, regularize=
 
     Count is the number of shared lens variables. Zero holds the lens fixed,
     one fits log focal, four adds radial and both offsets, five adds quartic.
+    An angular lens can also fit a sixth shared variable, its k3 term.
     """
-    if count not in (0, 1, 2, 4, 5):
+    if count not in (0, 1, 2, 4, 5) and not (count == 6 and hasattr(state.lens, "k3")):
         raise ValueError("Unknown lens parameterization")
     frames = np.where(mask.sum(1) >= 6)[0]
     landmarks = np.where(mask[frames].sum(0) >= 2)[0]
@@ -205,14 +206,16 @@ def fit(state, xy, mask, count=1, steps=12, sigma=1.0, weights=None, regularize=
     R, t, X = state.R[frames], state.t[frames], state.X[landmarks]
     k = state.lens
     prior = (
-        np.array([0.0, 6.0**2, (1 / (0.015 * k.scale)) ** 2, (1 / (0.015 * k.scale)) ** 2, 2.0**2])[
-            :count
-        ]
+        np.array(
+            [0.0, 6.0**2, (1 / (0.015 * k.scale)) ** 2, (1 / (0.015 * k.scale)) ** 2, 2.0**2, 1.0]
+        )[:count]
         * regularize
     )
 
     def offset(camera):
-        return np.array([0.0, camera.radial, camera.dx, camera.dy, camera.quartic])[:count]
+        return np.array(
+            [0.0, camera.radial, camera.dx, camera.dy, camera.quartic, getattr(camera, "k3", 0.0)]
+        )[:count]
 
     def penalty(camera):
         return prior @ offset(camera) ** 2

@@ -22,6 +22,7 @@ MODELS = {
     "FULL": ("FOV", 7, 5, 0.5),
     "RELAX": ("FOV", 7, 5, 0.4),
     "FISH": ("OPENCV_FISHEYE", 5, 8, 0.5),
+    "FISH4": ("OPENCV_FISHEYE", 5, 8, 0.4),
 }
 
 
@@ -78,10 +79,13 @@ def estimate(src, colmap, variant="LOW"):
                 raise RuntimeError(proc.stdout[-900:])
 
         init_flags = {}
-        if model_id == 7:
+        # The fisheye verifier in COLMAP needs a focal prior.
+        # A default_focal_length_factor alone does not mark one as supplied.
+        if model_id in (5, 7):
             w0, h0 = row["resized_width"], row["resized_height"]
             f0 = max(w0, h0) * init
-            init_flags["ImageReader__camera_params"] = f"{f0},{f0},{w0 / 2},{h0 / 2},0.9"
+            extra = "0.9" if model_id == 7 else "0,0,0,0"
+            init_flags["ImageReader__camera_params"] = f"{f0},{f0},{w0 / 2},{h0 / 2},{extra}"
         run(
             "feature_extractor",
             image_path=images,
@@ -105,8 +109,8 @@ def estimate(src, colmap, variant="LOW"):
             Mapper__num_threads=1,
             Mapper__random_seed=0,
             Mapper__ba_use_gpu=0,
-            Mapper__init_min_tri_angle=3 if variant in ("LOW", "RELAX") else 16,
-            Mapper__init_min_num_inliers=50 if variant in ("LOW", "RELAX") else 100,
+            Mapper__init_min_tri_angle=3 if variant in ("LOW", "RELAX", "FISH4") else 16,
+            Mapper__init_min_num_inliers=50 if variant in ("LOW", "RELAX", "FISH4") else 100,
             Mapper__ba_refine_focal_length=1,
             Mapper__ba_refine_principal_point=0,
         )
@@ -194,7 +198,7 @@ def main():
             "p1",
             "p2",
             "omega",
-            *(["k3", "k4"] if args.variant == "FISH" else []),
+            *(["k3", "k4"] if args.variant in ("FISH", "FISH4") else []),
         ),
         extrasaction="ignore",
         lineterminator="\n",

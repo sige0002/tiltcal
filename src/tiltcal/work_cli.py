@@ -47,14 +47,21 @@ def main(argv=None, *, guided=False):
     p.add_argument("--out", type=Path, default=Path("result"), help="empty output folder")
     p.add_argument(
         "--geometry",
-        choices=("adaptive", "guided", "fov", "bundle", "scene", "plane", "auto"),
+        choices=("adaptive", "guided", "fov", "fisheye", "bundle", "scene", "plane", "auto"),
         default="adaptive" if guided else "scene",
-        help="adaptive for image-based lens selection, guided for mild distortion, fov for wide lenses, bundle for sparse multiview calibration, scene for pairwise geometry, plane for a tilted surface, auto for scene or plane",
+        help="adaptive for image-based lens selection, guided for mild distortion, fov for wide lenses, fisheye for equidistant, bundle for sparse multiview calibration, scene for pairwise geometry, plane for a tilted surface, auto for scene or plane",
     )
     p.add_argument(
         "--check-gray",
         action="store_true",
         help="rerun calibration with the lowest gray bit cleared and flag instability",
+    )
+    p.add_argument(
+        "--native-size",
+        metavar=("WIDTH", "HEIGHT"),
+        nargs=2,
+        type=int,
+        help="original dimensions before full-frame stretch. Output remains in stored pixels",
     )
     p.add_argument("--frames", type=int, default=32, help="uniformly sample 8–80 frames per input")
     p.add_argument(
@@ -71,7 +78,11 @@ def main(argv=None, *, guided=False):
         "--depth-mm", type=float, default=500.0, help="optical depth Z for XY comparisons"
     )
     p.add_argument("--budget-mm", type=float, help="flag any available grid exceeding this maximum")
-    p.add_argument("--compare", type=Path, help="one ROS camera_info YAML for post-fit comparison")
+    p.add_argument(
+        "--compare",
+        type=Path,
+        help="one TiltCal result, ROS YAML or COLMAP cameras.txt/.bin for post-fit comparison",
+    )
     p.add_argument(
         "--strict",
         action="store_true",
@@ -85,10 +96,20 @@ def main(argv=None, *, guided=False):
     args = p.parse_args(argv)
     cv.setNumThreads(1)
     try:
-        if args.check_gray and args.geometry not in ("adaptive", "guided", "fov", "bundle"):
+        if args.check_gray and args.geometry not in (
+            "adaptive",
+            "guided",
+            "fov",
+            "fisheye",
+            "bundle",
+        ):
             raise ValueError("--check-gray requires --geometry adaptive, bundle, fov or guided")
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise ValueError("Choose an empty --out folder")
+        if args.native_size and (
+            args.geometry not in ("adaptive", "guided", "fov", "fisheye") or args.inputs == ["demo"]
+        ):
+            raise ValueError("--native-size is for adaptive, guided or fov footage")
         sources, topics = _sources(args)
         session = analyze_many(
             sources,
@@ -102,6 +123,7 @@ def main(argv=None, *, guided=False):
             reference=args.compare,
             start=args.start,
             duration=args.duration,
+            **({"native_size": args.native_size} if args.native_size else {}),
         )
         if args.inputs == ["demo"] and not topics:
             from .diagnostics import check_projection
@@ -132,6 +154,8 @@ def main(argv=None, *, guided=False):
                     if r.get("distortion_model") == "fov"
                     else "  fx fy cx cy k1 k2  "
                 )
+                if r.get("distortion_model") == "equidistant":
+                    names = "  fx fy cx cy k1 k2 k3 k4  "
                 print(names + "  ".join(f"{v:.5f}" for v in r["params"]))
                 for metric in ("refits", "models", "split", "quantization", "repeat", "reference"):
                     grid = r["projection"].get(metric)
@@ -139,6 +163,8 @@ def main(argv=None, *, guided=False):
                         print(
                             f"  {metric}  max {grid['max_mm']:.2f} mm at Z = {args.depth_mm:g} mm"
                         )
+            if r.get("repeat_notice"):
+                print(f"  {r['repeat_notice']}")
             for flag in r["flags"]:
                 print(f"  {flag}")
         print(args.out / "report.html")

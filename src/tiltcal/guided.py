@@ -144,6 +144,27 @@ def _offset_fit(state, xy, mask, *, count, steps, sigma):
     return fit(state, xy, mask, count=count, steps=steps, sigma=sigma, regularize=weights)
 
 
+def _additional(xy, extra):
+    """Skip second-pass tracks that repeat a feature in at least three frames."""
+    from scipy.spatial import cKDTree
+
+    if not extra.shape[1]:
+        return extra
+    hits = []
+    for a, b in zip(xy, extra, strict=True):
+        ia, ib = np.flatnonzero(np.isfinite(a[:, 0])), np.flatnonzero(np.isfinite(b[:, 0]))
+        if not len(ia) or not len(ib):
+            continue
+        near = cKDTree(a[ia]).sparse_distance_matrix(cKDTree(b[ib]), 0.6, output_type="coo_matrix")
+        hits.append(ia[near.row] * len(b) + ib[near.col])
+    if not hits:
+        return extra
+    codes, counts = np.unique(np.concatenate(hits), return_counts=True)
+    keep = np.ones(extra.shape[1], bool)
+    keep[codes[counts >= 3] % len(keep)] = False
+    return extra[:, keep]
+
+
 def _estimate(images, size, facts):
     images, facts["contrast_gain"] = _contrast(images)
     working = images[0].shape[::-1]
@@ -163,6 +184,9 @@ def _estimate(images, size, facts):
         shape = Lens(working, max(working), coef, quartic=coef**2)
         try:
             extra = _retrack(images, shape)
+            raw = extra.shape[1]
+            extra = _additional(xy, extra)
+            facts["duplicate_tracks_skipped"] = raw - extra.shape[1]
             facts["retracked"] = extra.shape[1]
             xy = np.concatenate([xy, extra], axis=1)
         except _FAILURE:
@@ -173,7 +197,7 @@ def _estimate(images, size, facts):
     except Insufficient:
         if facts.get("flow_only"):
             raise
-        extra = _mobile(flow_tracks(images), working)
+        extra = _additional(xy, _mobile(flow_tracks(images), working))
         facts["flow_tracks"] = extra.shape[1]
         xy = np.concatenate([xy, extra], axis=1)
         state, mask = _reconstruct(xy, working, coef, facts)
@@ -185,18 +209,23 @@ def _estimate(images, size, facts):
     return result
 
 
-def estimate(source, *, geometry="guided", depth_mm=500.0, budget_mm=None, reference=None):
+def estimate(
+    source, *, geometry="guided", native_size=None, depth_mm=500.0, budget_mm=None, reference=None
+):
     """Fit first. The optional calibration is used only to compare rays afterwards."""
     if depth_mm is None or any(
         not np.isfinite(v) or v <= 0 for v in (depth_mm, budget_mm) if v is not None
     ):
         raise ValueError("Depth and optional budget must be positive and finite")
     names = []
-    if geometry not in ("adaptive", "guided", "fov"):
-        raise ValueError("solve geometry must be adaptive, guided or fov")
+    if geometry not in ("adaptive", "guided", "fov", "fisheye"):
+        raise ValueError("solve geometry must be adaptive, guided, fov or fisheye")
     facts = {"pipeline": geometry, "center_prior_fraction": 0.075}
     try:
-        images, names, size = sample(source)
+        images, names, size = sample(source, native_size=native_size)
+        facts["pixel_assumption"] = "square before any full-frame resize"
+        if native_size is not None:
+            facts["native_size"] = list(map(int, native_size))
         profile = None
         if geometry == "adaptive":
             from .fov import choose
@@ -204,7 +233,11 @@ def estimate(source, *, geometry="guided", depth_mm=500.0, budget_mm=None, refer
             profile = choose(images, facts)
             facts["pipeline"] = "fov" if profile is not None else "guided"
             facts["automatic_selection"] = True
-        if facts["pipeline"] == "fov":
+        if facts["pipeline"] == "fisheye":
+            from .fisheye import estimate as angular
+
+            result = angular(images, size, facts)
+        elif facts["pipeline"] == "fov":
             from .fov import estimate as wide
 
             result = wide(images, size, facts, profile)
@@ -219,7 +252,7 @@ def estimate(source, *, geometry="guided", depth_mm=500.0, budget_mm=None, refer
         return dict(
             schema="tiltcal.work.v1",
             status="insufficient",
-            geometry="fov" if facts["pipeline"] == "fov" else "bundle",
+            geometry=facts["pipeline"] if facts["pipeline"] in ("fov", "fisheye") else "bundle",
             frames=names,
             evidence=facts,
             params=None,
