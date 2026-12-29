@@ -19,8 +19,8 @@ sys.path.insert(0, str(HERE.parent / "target"))
 from extra import DIGEST
 
 
-def pictures(archive):
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != ARCHIVES["1"]:
+def pictures(archive, idx="1"):
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != ARCHIVES[idx]:
         raise ValueError("Unexpected TUM archive")
     with tarfile.open(archive, "r:gz") as source:
         for member in sorted(source.getmembers(), key=lambda p: p.name):

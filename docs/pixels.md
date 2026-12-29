@@ -23,6 +23,8 @@ The two lenses agree more closely here than the displacement from a one-pixel ch
 
 Choose **Lens disagreement** in the report to see the XY distance between the two predictions at shared check corners. The table still shows the primary error. Select a view to inspect the axes, click anywhere on the image, and copy the command below the map. The 224 × 224 option converts that image location to the corresponding fractional policy pixel. It assumes the full image was processed with OpenPI's PIL helper.
 
+For a whole set of held-out points, [compare output grid sizes](../bench/indoor/QUANTIZE.md). This isolates integer rounding from lens choice and reports the error of a direct homography as well.
+
 ## Use with your own capture
 
 1. Pick the calibration of the original stream. Keep the exact ordering of any crop, resize and padding operations.

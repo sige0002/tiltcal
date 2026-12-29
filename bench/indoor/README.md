@@ -6,6 +6,8 @@ A focal estimate can look good while rays at the edge miss the intended point. I
 
 The strongest reason to use the tool is to test this on **your own camera**. [Compare two calibrations on a new board recording](../../docs/guide.md#verify-on-a-new-board-capture), inspect [the effect of preprocessing](../preprocessing/REAL.md), or [check a stereo transform](../target/PAIR.md). No reference calibration is required for these operations.
 
+For a policy that returns image locations, [measure the effect of rounding coordinates](QUANTIZE.md) on these two TUM cameras or on a separate board capture of your own.
+
 ## What we counted
 
 * Use 32 images per clip, 207 inputs in total. These are repeated uses of a small number of cameras. The data include rectified images, strong fisheyes, robotic wrists and RGB-D cameras. This is an internal comparison with public reference values. We did not submit poses to a leaderboard.

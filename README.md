@@ -43,6 +43,8 @@ Open `paired/report.html` to see both coverage and error. Select one view and cl
 tiltcal points checks.json --view 4 --letterbox 224 224 --uv 111.5 111.5
 ```
 
+**Should you keep fractional coordinates?** On two TUM cameras, rounding to a 224 × 224 grid moved the estimated point more than switching between the two `xyz` calibrations on 1,427/1,560 and 1,489/1,536 held-out corners. A plain homography also worked well on these planes. [Test your own output grid and compare all three methods](bench/indoor/QUANTIZE.md).
+
 For Python, keep the image transform alongside the camera. This example matches OpenPI's PIL resize with padding. A padded pixel has no ray.
 
 ```python

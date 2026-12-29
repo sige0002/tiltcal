@@ -3,10 +3,33 @@
 from collections import Counter
 
 from collect import load_csv
+from quantize import example, measure
 from release import ROOT
 
 
+def check_rounding():
+    rows = load_csv(ROOT.parent / "quantize.csv")
+    assert len({(r["source"], r["inside_only"], r["side"]) for r in rows}) == len(rows) == 32
+    board = example()
+    for row in rows:
+        if row["source"] != "freiburg1_xyz" or row["side"] != "224":
+            continue
+        actual = measure(board, 224, bool(int(row["inside_only"])))
+        for key, value in actual.items():
+            if key.endswith(("_p50", "_p95")):
+                assert abs(float(row[key]) - float(value)) < 2e-6, (key, row[key], value)
+            else:
+                assert row[key] == str(value), (key, row[key], value)
+    assert sum(r["source"] == "freiburg1_xyz" and r["side"] == "224" for r in rows) == 2
+    for view in board["views"]:
+        view.pop("comparison", None)
+    board.pop("paired")
+    solo = measure(board, 224, False)
+    assert "rounding_larger" not in solo and solo["points"] == 1560
+
+
 def main():
+    check_rounding()
     refs = load_csv(ROOT / "references.csv")
     assert len(refs) == 207 and sum(int(r["score_rays"]) for r in refs) == 206
     assert len({(r["cohort"], r["sequence"]) for r in refs}) == len(refs)
